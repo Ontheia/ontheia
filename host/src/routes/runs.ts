@@ -43,7 +43,7 @@ import { deleteVectorNamespacesSafe } from './agents.js';
 import { slugifySegment } from '../memory/namespaces.js';
 import { parseRunRequest, extractRunMetadata } from './run-utils.js';
 import { normalizeChatSettings } from './chat-utils.js';
-import { searchChats, buildPrefixTsQuery, CHAT_SEARCH_PAGE, CHAT_SEARCH_MAX_PAGE } from './chat-search.js';
+import { searchChats, searchTermProblem, CHAT_SEARCH_PAGE, CHAT_SEARCH_MAX_PAGE } from './chat-search.js';
 
 export function registerRunRoutes(server: FastifyInstance, context: RouteContext & { runService: RunService }) {
   const { db, runService, memoryAdapter } = context;
@@ -472,9 +472,10 @@ export function registerRunRoutes(server: FastifyInstance, context: RouteContext
     if (!auth) return;
     const query = request.query as { q?: unknown; offset?: unknown; limit?: unknown };
     const term = typeof query.q === 'string' ? query.q : '';
-    if (!buildPrefixTsQuery(term)) {
+    const problem = searchTermProblem(term);
+    if (problem) {
       reply.code(400);
-      return { error: 'query_too_short' };
+      return { error: problem };
     }
     const offset = Math.max(0, parseInt(String(query.offset ?? '0'), 10) || 0);
     const limit = Math.min(CHAT_SEARCH_MAX_PAGE, Math.max(1, parseInt(String(query.limit ?? CHAT_SEARCH_PAGE), 10) || CHAT_SEARCH_PAGE));

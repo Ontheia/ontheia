@@ -53,12 +53,24 @@ export const SNIPPET_MARK_END = '';
  * input is too short to search.
  */
 export function buildPrefixTsQuery(input: string): string | null {
-  const trimmed = input.trim();
-  if (trimmed.length < CHAT_SEARCH_MIN_CHARS) return null;
-  const words = trimmed.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  const unique = [...new Set(words)].slice(0, 10);
-  if (unique.length === 0) return null;
-  return unique.map((word) => `${word}:*`).join(' & ');
+  return searchTermProblem(input) ? null : prefixTerms(input).map((word) => `${word}:*`).join(' & ');
+}
+
+/** The words that become prefix terms. A single letter (the "e" of "e-mail")
+ *  matches nearly everything as a prefix, so it is dropped as long as a longer
+ *  word is left to search for. */
+function prefixTerms(input: string): string[] {
+  const words = input.trim().toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const unique = [...new Set(words)];
+  const longer = unique.filter((word) => word.length >= 2);
+  return (longer.length > 0 ? longer : unique).slice(0, 10);
+}
+
+/** Why an input cannot be searched, or null when it can. */
+export function searchTermProblem(input: string): 'query_too_short' | 'query_no_words' | null {
+  if (input.trim().length < CHAT_SEARCH_MIN_CHARS) return 'query_too_short';
+  if (prefixTerms(input).length === 0) return 'query_no_words';
+  return null;
 }
 
 /** Flattens a snippet to one line of plain text: markdown emphasis, code

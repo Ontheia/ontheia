@@ -287,7 +287,7 @@ Organisation von Konversationen in Projekten.
 
 ### Chats durchsuchen
 
-`GET /chats/search?q=<begriff>&offset=0&limit=20` durchsucht die Nachrichten von Nutzer und Agent sowie die Titel der eigenen Chats, auch für Admins nur die eigenen. Jedes Wort aus `q` zählt als Wortanfang, mehrere Wörter müssen alle in derselben Nachricht stehen; Satz- und Sonderzeichen trennen nur Wörter. Unter 3 Zeichen antwortet die Route mit `400 query_too_short`. `limit` ist höchstens 50.
+`GET /chats/search?q=<begriff>&offset=0&limit=20` durchsucht die Nachrichten von Nutzer und Agent sowie die Titel der eigenen Chats, auch für Admins nur die eigenen. Jedes Wort aus `q` zählt als Wortanfang, mehrere Wörter müssen alle in derselben Nachricht stehen; Satz- und Sonderzeichen trennen nur Wörter. Unter 3 Zeichen antwortet die Route mit `400 query_too_short`, ohne ein einziges Wort (nur Satz- und Sonderzeichen) mit `400 query_no_words`. Einzelne Buchstaben zählen nur, wenn kein längeres Wort dabei ist. `limit` ist höchstens 50.
 
 ```json
 {

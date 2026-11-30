@@ -287,7 +287,7 @@ Organization of conversations into projects.
 
 ### Searching chats
 
-`GET /chats/search?q=<term>&offset=0&limit=20` searches the user and agent messages and the titles of your own chats — for admins too, only their own. Every word in `q` matches as a word beginning; with several words, all must occur in the same message. Punctuation and special characters only separate words. Below 3 characters the route answers `400 query_too_short`. `limit` is at most 50.
+`GET /chats/search?q=<term>&offset=0&limit=20` searches the user and agent messages and the titles of your own chats — for admins too, only their own. Every word in `q` matches as a word beginning; with several words, all must occur in the same message. Punctuation and special characters only separate words. Below 3 characters the route answers `400 query_too_short`, without a single word (only punctuation and special characters) `400 query_no_words`. Single letters only count when no longer word is given. `limit` is at most 50.
 
 ```json
 {

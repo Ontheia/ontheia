@@ -22,7 +22,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPrefixTsQuery, cleanSnippet, SNIPPET_MARK_START as S, SNIPPET_MARK_END as E } from './chat-search.js';
+import { buildPrefixTsQuery, searchTermProblem, cleanSnippet, SNIPPET_MARK_START as S, SNIPPET_MARK_END as E } from './chat-search.js';
 
 test('buildPrefixTsQuery: every word becomes a prefix term joined with AND', () => {
   assert.equal(buildPrefixTsQuery('Rechnung'), 'rechnung:*');
@@ -31,7 +31,7 @@ test('buildPrefixTsQuery: every word becomes a prefix term joined with AND', () 
 });
 
 test('buildPrefixTsQuery: operators and punctuation only separate words', () => {
-  assert.equal(buildPrefixTsQuery("e-mail & !foo | (bar):* <-> 'x'"), 'e:* & mail:* & foo:* & bar:* & x:*');
+  assert.equal(buildPrefixTsQuery("e-mail & !foo | (bar):* <-> 'x'"), 'mail:* & foo:* & bar:*');
   assert.equal(buildPrefixTsQuery('rechnung rechnung'), 'rechnung:*');
 });
 
@@ -52,4 +52,15 @@ test('cleanSnippet: markdown noise goes, marks and words stay', () => {
   assert.equal(cleanSnippet('## **Exakte ' + S + 'Rechnung' + E + '**\n\n' + fence + '\nFrage'), 'Exakte ' + S + 'Rechnung' + E + ' Frage');
   assert.equal(cleanSnippet('| Dublette | ✓ keine | --- | ' + S + 'Rechnungsnummer' + E + ' |'), 'Dublette ✓ keine ' + S + 'Rechnungsnummer' + E);
   assert.equal(cleanSnippet('file_name bleibt'), 'file_name bleibt');
+});
+
+test('buildPrefixTsQuery: single letters only count when nothing longer is left', () => {
+  assert.equal(buildPrefixTsQuery('e-mail'), 'mail:*');
+  assert.equal(buildPrefixTsQuery('a b c'), 'a:* & b:* & c:*');
+});
+
+test('searchTermProblem: names why an input cannot be searched', () => {
+  assert.equal(searchTermProblem('ab'), 'query_too_short');
+  assert.equal(searchTermProblem(`'";--`), 'query_no_words');
+  assert.equal(searchTermProblem('rechnung'), null);
 });

@@ -63,8 +63,11 @@ export function SearchView() {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The host refused the term itself (only punctuation, or too short): a hint, not an error.
+  const [refused, setRefused] = useState(false);
 
   const load = useCallback(async (term: string) => {
+    setRefused(false);
     if (term.length < SEARCH_MIN_CHARS) {
       setResult(null);
       setChats([]);
@@ -77,7 +80,15 @@ export function SearchView() {
       setChats(res.chats);
       setError(null);
     } catch (err) {
-      setError(localizeError(err, t, 'search:loadError'));
+      const code = (err as { details?: { error?: unknown } } | null)?.details?.error;
+      if (code === 'query_no_words' || code === 'query_too_short') {
+        setResult(null);
+        setChats([]);
+        setError(null);
+        setRefused(true);
+      } else {
+        setError(localizeError(err, t, 'search:loadError'));
+      }
     } finally {
       setLoading(false);
     }
@@ -121,7 +132,9 @@ export function SearchView() {
         )}
       </header>
 
-      {query.length < SEARCH_MIN_CHARS && <p className="settings-hint">{t('tooShort', { min: SEARCH_MIN_CHARS })}</p>}
+      {(query.length < SEARCH_MIN_CHARS || refused) && (
+        <p className="settings-hint">{t(refused && query.length >= SEARCH_MIN_CHARS ? 'noWords' : 'tooShort', { min: SEARCH_MIN_CHARS })}</p>
+      )}
       {loading && (
         <p className="settings-hint flex items-center gap-2">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
