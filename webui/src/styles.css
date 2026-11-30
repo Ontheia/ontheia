@@ -1632,14 +1632,15 @@
 }
 
 .prompt-templates-popover {
-  background: #0b1221;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 0.65rem;
-  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.6);
-  padding: 0.75rem;
+  /* Same frame as the dropdown menus (avatar, chat "…" menu). */
+  background: hsl(var(--popover));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  padding: 0.5rem;
   width: 420px;
   max-width: 90vw;
-  color: rgba(248, 250, 252, 0.95);
+  color: hsl(var(--popover-foreground));
   transform: translateY(-8px);
 }
 
@@ -1673,10 +1674,10 @@
 }
 
 .prompt-templates-select-menu {
-  background: #101827;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 0.65rem;
-  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.6);
+  background: hsl(var(--popover));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
 .prompt-templates-select:hover,
@@ -1688,10 +1689,10 @@
 }
 
 .prompt-templates-select-item {
-  font-size: 0.9rem;
-  border-radius: 0.65rem;
-  padding: 0.45rem 0.55rem 0.45rem 2rem;
-  color: rgba(248, 250, 252, 0.95);
+  font-size: 0.875rem;
+  border-radius: calc(var(--radius) - 4px);
+  padding: 0.375rem 0.5rem 0.375rem 2rem;
+  color: hsl(var(--popover-foreground));
   transition: background-color 0.15s ease, color 0.15s ease;
   position: relative;
 }
@@ -1699,13 +1700,8 @@
 .prompt-templates-select-item[data-highlighted],
 .prompt-templates-select-item:hover,
 .prompt-templates-select-item:focus {
-  background: rgba(56, 189, 248, 0.32) !important;
-  color: rgba(241, 245, 249, 0.98) !important;
-}
-
-.prompt-templates-select-item[data-state='checked'] {
-  background: rgba(56, 189, 248, 0.28) !important;
-  color: rgba(248, 250, 252, 1) !important;
+  background: rgba(56, 189, 248, 0.25) !important;
+  color: rgba(241, 245, 249, 1) !important;
 }
 
 .prompt-templates-select-item [data-icon] {
@@ -1743,10 +1739,6 @@
 .prompt-templates-list {
   max-height: 260px;
   overflow-y: auto;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 0.65rem;
-  padding: 0.35rem;
-  background: #0d1628;
 }
 
 .prompt-templates-empty {
@@ -1761,13 +1753,17 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.6rem;
-  border-radius: 0.65rem;
-  transition: background-color 0.15s ease;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--radius) - 4px);
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .prompt-template-item:hover {
-  background: rgba(56, 189, 248, 0.08);
+  background: rgba(56, 189, 248, 0.25);
+}
+
+.prompt-template-item:hover .prompt-template-preview {
+  color: rgba(226, 232, 240, 0.8);
 }
 
 .prompt-template-text {
@@ -1777,14 +1773,14 @@
 
 .prompt-template-title {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   color: rgba(248, 250, 252, 0.98);
   margin-bottom: 0.15rem;
 }
 
 .prompt-template-preview {
-  font-size: 0.85rem;
-  color: rgba(148, 163, 184, 0.95);
+  font-size: 0.75rem;
+  color: hsl(var(--muted-foreground));
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -1835,9 +1831,9 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   padding-top: 0.5rem;
-  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  border-top: 1px solid hsl(var(--border));
 }
 
 .prompt-templates-label {
@@ -6388,37 +6384,46 @@ textarea.app-input {
 /* ── Composer "/" menu and search mode ───────────────────────────────────── */
 
 .composer-command-menu {
+  /* Same look as the dropdown menus (avatar, chat "…" menu): popover
+     background, thin border, small radius; sized to its entries, not to the
+     composer. */
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: calc(100% + 0.35rem);
+  bottom: calc(100% + 0.25rem);
   z-index: 210;
+  width: max-content;
+  min-width: 14rem;
+  max-width: 100%;
   margin: 0;
-  padding: 0.3rem;
+  padding: 0.25rem;
   list-style: none;
-  background: #101827;
-  border: 1px solid rgba(148, 163, 184, 0.3);
-  border-radius: 0.65rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) - 2px);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
 .composer-command-item {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.45rem 0.6rem;
-  border-radius: 0.5rem;
-  cursor: pointer;
-  color: #e2e8f0;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: calc(var(--radius) - 4px);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  cursor: default;
+  user-select: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .composer-command-item.is-active {
-  background: rgba(148, 163, 184, 0.14);
+  background: rgba(56, 189, 248, 0.25);
+  color: rgba(241, 245, 249, 1);
 }
 
 .composer-command-icon {
   flex-shrink: 0;
-  color: #94a3b8;
 }
 
 .composer-command-text {
@@ -6427,16 +6432,17 @@ textarea.app-input {
   min-width: 0;
 }
 
-.composer-command-label {
-  font-size: 0.9rem;
-}
-
 .composer-command-description {
-  font-size: 0.78rem;
-  color: rgba(148, 163, 184, 0.85);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: hsl(var(--muted-foreground));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.composer-command-item.is-active .composer-command-description {
+  color: rgba(226, 232, 240, 0.8);
 }
 
 .composer-mode-chip {
