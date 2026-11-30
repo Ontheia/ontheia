@@ -28,7 +28,7 @@
  * command. As soon as nothing matches it gets out of the way, so a message
  * with a path ("check /home/user/file.txt") is still sent as typed.
  */
-export type ComposerCommandId = 'search' | 'trace';
+export type ComposerCommandId = 'optimize' | 'search' | 'trace';
 
 export interface ComposerCommandMatchable {
   id: ComposerCommandId;

@@ -20,12 +20,13 @@ Ein **„/"** am Anfang der Eingabe oder nach einem Leerzeichen öffnet über de
 | Befehl | Wirkung |
 | --- | --- |
 | **/suche** (auch `/search`) | Macht die Textarea zum Suchfeld für die [Suche im Chat](/de/user/chat/04_interactions/). |
+| **/optimieren** (auch `/optimize`) | Schreibt den Prompt im Composer mit zusätzlichem Kontext um (Prompt-Optimierer). Der Text neben dem „/wort" wird ersetzt; währenddessen ist die Eingabe gesperrt. Erscheint nur, wenn ein Optimierer eingerichtet ist (`VITE_PROMPT_OPTIMIZER_CHAIN_ID`). |
 | **/trace** | Blendet das [Trace-Panel](/de/user/chat/05_trace_panel/) ein oder aus. |
 
 - **Bedienung:** Pfeiltasten wählen, **Enter** oder **Tab** führt aus, **Esc** schließt das Menü und lässt den Text stehen. Ein Klick auf einen Eintrag geht auch.
 - **Mitten im Text:** Ausgeführt wird nur das „/wort", es verschwindet aus der Eingabe. Der übrige Text bleibt stehen.
 - **Kein Treffer:** Passt kein Befehl mehr, schließt sich das Menü, und der Text wird ganz normal gesendet, etwa ein Pfad wie `/home/user/datei.txt`. „und/oder" oder eine URL öffnen das Menü gar nicht.
-- **Leerer Chat:** Solange ein Chat keine Nachrichten hat, bietet das Menü nichts an.
+- **Leerer Chat:** Solange ein Chat keine Nachrichten hat, bietet das Menü nur `/optimieren` an.
 - **Während eines Laufs** ist die Textarea gesperrt und damit auch das Menü.
 
 ---
@@ -67,7 +68,6 @@ Die Auswahl wird pro Chat gespeichert (bleibt nach Chat-Wechsel und Neuladen erh
 | --- | --- |
 | **Kontextgröße (z. B. „8,9k T")** | Zeigt die Tokenanzahl des Prompts der letzten Anfrage (Kontext-Auslastung). Hover zeigt den genauen Wert. |
 | **Shield / ShieldCheck** | Tool-Freigabe-Modus umschalten: „Nachfragen" ↔ „Voller Zugriff". Nur sichtbar wenn ein Agent gewählt ist. |
-| **Sparkles** | Prompt optimieren — sendet die aktuelle Eingabe zur KI-Umformulierung. |
 | **Lesezeichen+** | Prompt-Vorlagen öffnen (siehe unten). |
 
 ---

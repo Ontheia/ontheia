@@ -3,7 +3,7 @@
 Hier legt der Administrator fest, welche AI-Modelle für systeminterne Werkzeuge verwendet werden sollen.
 
 ## 1. Prompt-Optimierer
-Der Prompt-Optimierer verbessert Benutzeranfragen automatisch, bevor sie an den eigentlichen Agenten gesendet werden.
+Der Prompt-Optimierer verbessert eine Benutzeranfrage, bevor sie an den eigentlichen Agenten gesendet wird. Aufgerufen wird er im Composer mit dem Befehl `/optimieren` (siehe [Composer](/de/webui_navi/12_composer/)).
 - **Konfiguration:** Auswahl von Provider (z. B. OpenAI) und Modell (z. B. GPT-5).
 - **Vorbelegung:** Die Installation setzt Provider/Modell auf den Install-Default (gleicher Provider wie die Beispiel-Agenten); die zugehörige Chain bindet den Optimierungs-Schritt an den Personal Assistant.
 - **Anforderung:** Da dieser Schritt der Qualitätssicherung dient, sollte hier ein leistungsfähiges Modell gewählt werden.

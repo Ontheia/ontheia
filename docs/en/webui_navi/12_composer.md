@@ -20,12 +20,13 @@ A **"/"** at the start of the input or after a space opens a command menu above 
 | Command | Effect |
 | --- | --- |
 | **/search** | Turns the textarea into the field for [searching within the chat](/en/user/chat/04_interactions/). |
+| **/optimize** | Rewrites the prompt in the composer with additional context (prompt optimizer). The text next to the "/word" is replaced; the input is locked meanwhile. Only offered when an optimizer is set up (`VITE_PROMPT_OPTIMIZER_CHAIN_ID`). |
 | **/trace** | Shows or hides the [Trace Panel](/en/user/chat/05_trace_panel/). |
 
 - **Keys:** arrow keys choose, **Enter** or **Tab** runs the command, **Esc** closes the menu and keeps the text. Clicking an entry works too.
 - **Within text:** only the "/word" is consumed and removed from the input. The rest of the text stays.
 - **No match:** once no command matches, the menu closes and the text is sent as typed, such as a path like `/home/user/file.txt`. "and/or" or a URL never open the menu.
-- **Empty chat:** as long as a chat has no messages, the menu offers nothing.
+- **Empty chat:** as long as a chat has no messages, the menu offers only `/optimize`.
 - **During a run** the textarea is locked, and the menu with it.
 
 ---
@@ -67,7 +68,6 @@ The selection is saved per chat (persists across chat switches and reloads). Swi
 | --- | --- |
 | **Context size (e.g. "8.9k T")** | Shows the token count of the last request's prompt (context utilization). Hover for the exact value. |
 | **Shield / ShieldCheck** | Toggle tool approval mode: "Ask" ↔ "Full access". Only visible when an agent is selected. |
-| **Sparkles** | Optimize prompt — sends the current input for AI reformulation. |
 | **Bookmark+** | Open prompt templates (see below). |
 
 ---

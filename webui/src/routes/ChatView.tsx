@@ -110,6 +110,11 @@ import { localizeError } from '@/lib/error-utils';
 import { accumulateUsage, usageTotals, usageLastPrompt, formatTokens } from '@/lib/token-usage';
 import type { RunEvent, MemoryHit } from '../types/run-events';
 
+const optimizerChainId: string =
+  import.meta.env.VITE_PROMPT_OPTIMIZER_CHAIN_ID ??
+  import.meta.env.VITE_PROMPT_OPTIMIZER_CHAIN ??
+  '';
+
 type ChatMessage = {
   id: string;
   role: 'user' | 'agent' | 'tool' | 'system';
@@ -1299,6 +1304,13 @@ export function ChatView({
     const keywords = (english: string, localized: string) =>
       Array.from(new Set([localized.toLowerCase(), english]));
     return [
+      Boolean(optimizerChainId) && {
+        id: 'optimize' as const,
+        keywords: keywords('optimize', t('commandOptimizeKeyword')),
+        label: t('optimizePrompt'),
+        description: t('commandOptimizeDescription'),
+        icon: Sparkles
+      },
       hasMessages && {
         id: 'search' as const,
         keywords: keywords('search', t('commandSearchKeyword')),
@@ -1340,6 +1352,11 @@ export function ChatView({
       setShowSearch(true);
     } else if (command.id === 'trace') {
       setShowDetails((prev) => !prev);
+    } else if (command.id === 'optimize') {
+      // The textarea is locked while the chain runs and loses focus.
+      void handleOptimizePrompt(text).then(() => {
+        requestAnimationFrame(() => { composerTextareaRef.current?.focus(); });
+      });
     }
     requestAnimationFrame(() => {
       const textarea = composerTextareaRef.current;
@@ -2100,12 +2117,10 @@ export function ChatView({
     setDeleteDialogOpen(true);
   }, []);
 
-  const optimizerChainId =
-    import.meta.env.VITE_PROMPT_OPTIMIZER_CHAIN_ID ??
-    import.meta.env.VITE_PROMPT_OPTIMIZER_CHAIN ??
-    '';
-  const handleOptimizePrompt = useCallback(async () => {
-    const text = message.trim();
+  // Takes the text explicitly: the "/" menu runs it with the message as it
+  // reads once the "/word" is gone, before that state update has landed.
+  const handleOptimizePrompt = useCallback(async (input: string) => {
+    const text = input.trim();
     if (!text) {
       setOptimizeError(t('noPromptToOptimize'));
       return;
@@ -2129,7 +2144,7 @@ export function ChatView({
     } finally {
       setOptimizing(false);
     }
-  }, [message, optimizerChainId, t]);
+  }, [t]);
 
   const confirmDeleteTemplate = useCallback(async () => {
     if (!templateToDelete) return;
@@ -2647,6 +2662,12 @@ export function ChatView({
             </div>
           )}
           <div className="composer-input">
+            {optimizing && (
+              <div className="composer-mode-chip" role="status">
+                <Loader2 className="animate-spin" width={14} height={14} aria-hidden="true" />
+                <span>{t('commandOptimizeRunning')}</span>
+              </div>
+            )}
             {showSearch && (
               <div className="composer-mode-chip">
                 <Search width={14} height={14} aria-hidden="true" />
@@ -2734,7 +2755,7 @@ export function ChatView({
                   commandMatches ? composerCommandOptionId(commandMatches.matches[activeCommandIndex].id) : undefined
                 }
                 aria-autocomplete="list"
-                disabled={loading}
+                disabled={loading || optimizing}
               />
               <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <AlertDialogContent>
@@ -2814,24 +2835,6 @@ export function ChatView({
                     </TooltipContent>
                   </Tooltip>
                 )}
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="composer-bar-button"
-                      aria-label={t('optimizePrompt')}
-                      onClick={() => void handleOptimizePrompt()}
-                      disabled={optimizing || loading}
-                    >
-                      {optimizing ? (
-                        <Loader2 className="composer-bar-icon animate-spin" aria-hidden="true" />
-                      ) : (
-                        <Sparkles className="composer-bar-icon" aria-hidden="true" />
-                      )}
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="top">{t('optimizePrompt')}</TooltipContent>
-                </Tooltip>
                 <Popover open={templatesOpen} onOpenChange={setTemplatesOpen}>
                   <Tooltip>
                     <TooltipTrigger asChild>

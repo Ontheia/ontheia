@@ -3,7 +3,7 @@
 Here the administrator defines which AI models should be used for internal system tools.
 
 ## 1. Prompt Optimizer
-The Prompt Optimizer automatically improves user requests before they are sent to the actual agent.
+The Prompt Optimizer improves a user request before it is sent to the actual agent. It is called in the composer with the `/optimize` command (see [Composer](/en/webui_navi/12_composer/)).
 - **Configuration:** Selection of provider (e.g., OpenAI) and model (e.g., GPT-5).
 - **Preset:** The installer sets provider/model to the install default (same provider as the example agents); the underlying chain binds the optimize step to the Personal Assistant.
 - **Requirement:** Since this step serves quality assurance, a powerful model should be chosen here.
