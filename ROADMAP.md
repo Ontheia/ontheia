@@ -6,9 +6,16 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ---
 
-## Current: v0.9.x — Trigger Queue
+## Current: v0.10.x — Chat Search & Commands
 
-Triggers no longer drop events that arrive while a run is busy. Shipped with 0.9.0:
+Old chats are easy to find again, and the composer gets a command menu. Shipped with 0.10.0:
+
+- **Search the content of your chats** — Enter in the sidebar's search field searches every message of your chats, not only titles. Hits are grouped by chat with highlighted snippets; a click jumps to the message. Words match by their beginning, so "invoice" also finds "invoices".
+- **Chats name themselves** — after the first answer of a new chat, the summarizer model gives it a short title in the chat's language, in the background. A title you set yourself is never overwritten; without a summarizer model the first message stays the title.
+- **Commands with "/"** — a "/" in the composer opens a menu: insert a prompt template, improve the prompt, search within the chat, copy the last answer, rename the chat, start a new chat, show the trace. It works at the start of the input or after a space, and only the "/word" is consumed; a path like `/home/user` is still sent as typed.
+- **Tidier chat view** — the search and trace icons above the chat and the optimizer icon in the composer are gone, their functions moved to the menu. Prompt templates are inserted at the cursor, and the command menu and the template popover share the look of the other menus.
+
+Shipped with 0.9.0:
 
 - **Trigger queue** — a webhook call that arrives while its trigger is running waits instead of being skipped or refused. Each trigger picks what happens: every call waits and runs in order (mail, orders), only the latest call waits (a wake-up for an agent that looks for its own work), or the call is skipped as before. Waiting calls survive a host restart, expire after 24 hours, and can be discarded from the event log.
 - **Idempotency-Key** — a sender can mark a call with a key; a repeated call with the same key is not run twice, while a skipped or refused call can be retried
@@ -102,7 +109,7 @@ Focus now: stability, packaging, and community foundation.
 
 ---
 
-## Near-term (v0.9.x)
+## Near-term (v0.10.x)
 
 | Feature | Description |
 |---|---|
@@ -110,7 +117,7 @@ Focus now: stability, packaging, and community foundation.
 
 ---
 
-## Mid-term (v0.10+)
+## Mid-term (v0.11+)
 
 | Feature | Description |
 |---|---|
@@ -119,7 +126,6 @@ Focus now: stability, packaging, and community foundation.
 | **Notifications** | Notify via external channels (mail, messenger, push) when runs complete, fail or wait for approval — beyond the in-app inbox |
 | **Cost Tracking** | Cost calculation per provider/model on top of the shipped per-run token usage, with usage dashboard |
 | **Voice (TTS / STT)** | Speech input and output in chat — provider infrastructure already prepared |
-| **Chat Search** | Full-text search across chat history |
 | **Rate Limits per User** | Admins can set token and request limits per user |
 | **Agent Export / Import** | Export and import agent configurations as JSON between instances |
 | **MCP Server Registry** | Curated list of tested MCP servers with one-click activation in the admin panel |
