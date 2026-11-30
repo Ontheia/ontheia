@@ -1212,6 +1212,42 @@ export function moveChatProject(chatId: string, projectId: string | null) {
   });
 }
 
+export type ChatSearchHit = {
+  message_id: string;
+  role: 'user' | 'agent';
+  created_at: string | null;
+  /** Plain text; matched words sit between U+E000 and U+E001. */
+  snippet: string;
+};
+
+export type ChatSearchChat = {
+  chat_id: string;
+  title: string;
+  project_id: string | null;
+  project_name: string | null;
+  last_message_at: string | null;
+  title_match: boolean;
+  hit_count: number;
+  hits: ChatSearchHit[];
+};
+
+export type ChatSearchResult = {
+  query: string;
+  total_chats: number;
+  total_hits: number;
+  offset: number;
+  chats: ChatSearchChat[];
+};
+
+/** Shortest term the content search accepts (same as the host). */
+export const CHAT_SEARCH_MIN_CHARS = 3;
+
+/** Full-text search across the user's chats (at least 3 characters). */
+export function searchChats(q: string, offset = 0, limit = 20): Promise<ChatSearchResult> {
+  const params = new URLSearchParams({ q, offset: String(offset), limit: String(limit) });
+  return request(`/chats/search?${params.toString()}`) as Promise<ChatSearchResult>;
+}
+
 export function renameChat(chatId: string, title: string) {
   return request(`/chats/${encodeURIComponent(chatId)}`, {
     method: 'PATCH',

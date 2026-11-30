@@ -22,7 +22,7 @@
  */
 import { flushSync } from 'react-dom';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -324,6 +324,10 @@ export function ChatView({
   const [message, setMessage] = useState('');
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  // `?m=<message id>`: opened from a content search hit. Once that message is
+  // loaded, scroll to it, mark it for a moment and drop the parameter.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const focusMessageId = searchParams.get('m');
   // Source open in the right-hand artifact editor drawer (null = closed);
   // the nonce forces a panel remount when a new source is opened.
   const [panelSource, setPanelSource] = useState<{ source: ArtifactPanelSource; nonce: number } | null>(null);
@@ -442,6 +446,25 @@ export function ChatView({
     setMessageSearch('');
     setConnectionLost(false);
   }, [activeChatId]);
+
+  useEffect(() => {
+    if (!focusMessageId || !messages.some((msg) => msg.id === focusMessageId)) return;
+    // After the initial scroll to the latest exchange, which runs on the same update.
+    const timer = window.setTimeout(() => {
+      const element = document.getElementById(focusMessageId);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.classList.add('message-search-focus');
+        window.setTimeout(() => element.classList.remove('message-search-focus'), 2500);
+      }
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('m');
+        return next;
+      }, { replace: true });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [focusMessageId, messages, setSearchParams]);
 
   useEffect(() => {
     const lastMessage = messages[messages.length - 1];

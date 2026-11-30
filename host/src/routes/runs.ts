@@ -43,6 +43,7 @@ import { deleteVectorNamespacesSafe } from './agents.js';
 import { slugifySegment } from '../memory/namespaces.js';
 import { parseRunRequest, extractRunMetadata } from './run-utils.js';
 import { normalizeChatSettings } from './chat-utils.js';
+import { searchChats, buildPrefixTsQuery, CHAT_SEARCH_PAGE, CHAT_SEARCH_MAX_PAGE } from './chat-search.js';
 
 export function registerRunRoutes(server: FastifyInstance, context: RouteContext & { runService: RunService }) {
   const { db, runService, memoryAdapter } = context;
@@ -463,6 +464,23 @@ export function registerRunRoutes(server: FastifyInstance, context: RouteContext
         updated_at: toIsoString(row.updated_at)
       }));
     });
+  });
+
+  // Content search across the user's own chats (see chat-search.ts).
+  server.get('/chats/search', async (request, reply) => {
+    const auth = await requireSession(db, request, reply);
+    if (!auth) return;
+    const query = request.query as { q?: unknown; offset?: unknown; limit?: unknown };
+    const term = typeof query.q === 'string' ? query.q : '';
+    if (!buildPrefixTsQuery(term)) {
+      reply.code(400);
+      return { error: 'query_too_short' };
+    }
+    const offset = Math.max(0, parseInt(String(query.offset ?? '0'), 10) || 0);
+    const limit = Math.min(CHAT_SEARCH_MAX_PAGE, Math.max(1, parseInt(String(query.limit ?? CHAT_SEARCH_PAGE), 10) || CHAT_SEARCH_PAGE));
+    return withRls(db, auth.session.userId, auth.session.role, (client) =>
+      searchChats(client, auth.session.userId, term, offset, limit)
+    );
   });
 
   server.get('/chats/:chatId', async (request, reply) => {

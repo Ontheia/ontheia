@@ -278,11 +278,32 @@ Organisation von Konversationen in Projekten.
 | `PATCH` | `/projects/:id` | Benennt ein Projekt um oder ändert Metadaten. |
 | `DELETE` | `/projects/:id` | Löscht ein Projekt inkl. zugehöriger Chats. |
 | `GET` | `/chats` | Listet Chats auf (global oder gefiltert nach Projekt). |
+| `GET` | `/chats/search` | Volltextsuche in den eigenen Chats (siehe unten). |
 | `GET` | `/chats/:chatId` | Liefert Metadaten eines Chats. |
 | `PATCH` | `/chats/:chatId` | Aktualisiert Chat-Einstellungen oder Projektzuordnung. |
 | `DELETE` | `/chats/:chatId` | Löscht einen Chat-Verlauf. |
 | `GET` | `/chats/:chatId/messages` | Listet alle Nachrichten eines Chats auf. |
 | `PATCH` | `/chats/:chatId/messages/:messageId` | Löscht eine Nachricht (Soft-Delete) oder editiert sie. |
+
+### Chats durchsuchen
+
+`GET /chats/search?q=<begriff>&offset=0&limit=20` durchsucht die Nachrichten von Nutzer und Agent sowie die Titel der eigenen Chats, auch für Admins nur die eigenen. Jedes Wort aus `q` zählt als Wortanfang, mehrere Wörter müssen alle in derselben Nachricht stehen; Satz- und Sonderzeichen trennen nur Wörter. Unter 3 Zeichen antwortet die Route mit `400 query_too_short`. `limit` ist höchstens 50.
+
+```json
+{
+  "query": "rechnung",
+  "total_chats": 9,
+  "total_hits": 23,
+  "offset": 0,
+  "chats": [{
+    "chat_id": "…", "title": "…", "project_id": null, "project_name": null,
+    "last_message_at": "2026-11-21T10:12:00.000Z", "title_match": false, "hit_count": 4,
+    "hits": [{ "message_id": "…", "role": "agent", "created_at": "…", "snippet": "…die \uE000Rechnung\uE001 von…" }]
+  }]
+}
+```
+
+Je Chat kommen bis zu drei Treffer. `snippet` ist Klartext: Die gefundenen Wörter stehen zwischen `U+E000` und `U+E001`, Markdown ist entfernt.
 
 ---
 

@@ -37,6 +37,7 @@ import {
   CalendarClock,
   ExternalLink,
   Square,
+  CornerDownLeft,
 } from "lucide-react"
 
 import { useChatSidebar } from "@/context/chat-sidebar-context"
@@ -95,6 +96,7 @@ import {
 } from "../lib/api"
 import { useAuth } from "@/context/auth-context"
 import { useInboxCount } from "@/hooks/use-inbox-count"
+import { CHAT_SEARCH_MIN_CHARS as SEARCH_MIN_CHARS } from "@/lib/api"
 
 const SIDEBAR_WIDTH = "17rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
@@ -136,6 +138,32 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const handleNewChat = () => {
     const chatId = Date.now().toString()
     navigate(`/chat/${chatId}`)
+  }
+
+  // The search field and the content search's hit list share the term: on
+  // /search the field shows the term from the address (also after "Back"), and
+  // leaving the hit list for a chat clears it, so the sidebar is not left
+  // filtered by a term that only belonged to the search.
+  const previousPathRef = useRef(location.pathname)
+  useEffect(() => {
+    const previous = previousPathRef.current
+    previousPathRef.current = location.pathname
+    if (location.pathname.startsWith('/search')) {
+      const term = new URLSearchParams(location.search).get('q') ?? ''
+      setSearchQuery(term)
+    } else if (previous.startsWith('/search') && location.pathname.startsWith('/chat')) {
+      setSearchQuery('')
+    }
+  }, [location.pathname, location.search])
+
+  // Enter or the button next to the search field: search the chats' content.
+  // Typing alone keeps filtering the sidebar by title.
+  const contentSearchReady = searchQuery.trim().length >= SEARCH_MIN_CHARS
+  const runContentSearch = () => {
+    const term = searchQuery.trim()
+    if (term.length < SEARCH_MIN_CHARS) return
+    navigate(`/search?q=${encodeURIComponent(term)}`)
+    if (isMobile) sidebar.setOpenMobile(false)
   }
 
   const handleChatSelect = (chatId: string) => {
@@ -496,11 +524,37 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
               <div className="relative">
                 <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                 <Input
-                  className="pl-8 pr-2 h-9 sidebar-search-input"
+                  className="pl-8 pr-9 h-9 sidebar-search-input"
                   placeholder={t('searchPlaceholder', { ns: 'sidebar' })}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault()
+                      runContentSearch()
+                    }
+                  }}
                 />
+                {searchQuery.trim().length > 0 && (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        type="button"
+                        className="sidebar-search-submit"
+                        onClick={runContentSearch}
+                        disabled={!contentSearchReady}
+                        aria-label={t('searchContent', { ns: 'sidebar' })}
+                      >
+                        <CornerDownLeft className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      {contentSearchReady
+                        ? t('searchContent', { ns: 'sidebar' })
+                        : t('searchContentMin', { ns: 'sidebar', min: SEARCH_MIN_CHARS })}
+                    </TooltipContent>
+                  </Tooltip>
+                )}
               </div>
             </SidebarMenuItem>
           </SidebarMenu>

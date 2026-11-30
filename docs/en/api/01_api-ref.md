@@ -278,11 +278,32 @@ Organization of conversations into projects.
 | `PATCH` | `/projects/:id` | Renames a project or changes metadata. |
 | `DELETE` | `/projects/:id` | Deletes a project including associated chats. |
 | `GET` | `/chats` | Lists chats (global or filtered by project). |
+| `GET` | `/chats/search` | Full-text search across your own chats (see below). |
 | `GET` | `/chats/:chatId` | Returns metadata of a chat. |
 | `PATCH` | `/chats/:chatId` | Updates chat settings or project assignment. |
 | `DELETE` | `/chats/:chatId` | Deletes a chat history. |
 | `GET` | `/chats/:chatId/messages` | Lists all messages of a chat. |
 | `PATCH` | `/chats/:chatId/messages/:messageId` | Deletes a message (soft-delete) or edits it. |
+
+### Searching chats
+
+`GET /chats/search?q=<term>&offset=0&limit=20` searches the user and agent messages and the titles of your own chats — for admins too, only their own. Every word in `q` matches as a word beginning; with several words, all must occur in the same message. Punctuation and special characters only separate words. Below 3 characters the route answers `400 query_too_short`. `limit` is at most 50.
+
+```json
+{
+  "query": "invoice",
+  "total_chats": 9,
+  "total_hits": 23,
+  "offset": 0,
+  "chats": [{
+    "chat_id": "…", "title": "…", "project_id": null, "project_name": null,
+    "last_message_at": "2026-11-21T10:12:00.000Z", "title_match": false, "hit_count": 4,
+    "hits": [{ "message_id": "…", "role": "agent", "created_at": "…", "snippet": "…the \uE000invoice\uE001 from…" }]
+  }]
+}
+```
+
+Each chat carries up to three hits. `snippet` is plain text: the matched words sit between `U+E000` and `U+E001`, markdown is removed.
 
 ---
 

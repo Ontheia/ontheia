@@ -90,6 +90,8 @@ const resources = {
     sidebar: {
       'newChat': 'New Chat',
       'searchPlaceholder': 'Search...',
+      'searchContent': 'Search chat contents',
+      'searchContentMin': 'At least {{min}} characters to search the contents',
       'projects': 'Projects',
       'history': 'History',
       'administration': 'Administration',
@@ -1155,6 +1157,24 @@ const resources = {
       'status.start': 'Start',
       'status.stop': 'Stop'
     },
+    search: {
+      'heading': 'Search: “{{query}}”',
+      'headingEmpty': 'Search',
+      'count_one': '{{hits}} hits in {{count}} chat',
+      'count_other': '{{hits}} hits in {{count}} chats',
+      'tooShort': 'Enter at least {{min}} characters in the search field and press Enter.',
+      'loading': 'Searching…',
+      'loadError': 'The search failed.',
+      'empty': 'Nothing found.',
+      'emptyHint': 'The search finds whole words and word beginnings in your messages and the agents’ answers, not in tool results.',
+      'untitled': 'Untitled chat',
+      'titleOnly': 'Found in the title.',
+      'roleUser': 'You',
+      'roleAgent': 'Agent',
+      'moreInChat_one': '+ {{count}} more hit in this chat',
+      'moreInChat_other': '+ {{count}} more hits in this chat',
+      'loadMore': 'Load more chats ({{shown}} of {{total}})'
+    },
     inbox: {
       'title': 'Inbox',
       'description': 'What your agents did in the background.',
@@ -1562,6 +1582,8 @@ const resources = {
     sidebar: {
       'newChat': 'Neuer Chat',
       'searchPlaceholder': 'Suchen...',
+      'searchContent': 'Chat-Inhalte durchsuchen',
+      'searchContentMin': 'Mindestens {{min}} Zeichen für die Inhaltssuche',
       'projects': 'Projekte',
       'history': 'Verlauf',
       'administration': 'Administration',
@@ -2625,6 +2647,24 @@ const resources = {
       'mcp.stopError': 'Server konnte nicht gestoppt werden.',
       'status.start': 'Starten',
       'status.stop': 'Stoppen'
+    },
+    search: {
+      'heading': 'Suche: „{{query}}“',
+      'headingEmpty': 'Suche',
+      'count_one': '{{hits}} Treffer in {{count}} Chat',
+      'count_other': '{{hits}} Treffer in {{count}} Chats',
+      'tooShort': 'Gib im Suchfeld mindestens {{min}} Zeichen ein und drücke Enter.',
+      'loading': 'Suche läuft…',
+      'loadError': 'Die Suche ist fehlgeschlagen.',
+      'empty': 'Nichts gefunden.',
+      'emptyHint': 'Gesucht wird nach ganzen Wörtern und Wortanfängen in deinen Nachrichten und den Antworten der Agenten, nicht in Werkzeugergebnissen.',
+      'untitled': 'Chat ohne Titel',
+      'titleOnly': 'Im Titel gefunden.',
+      'roleUser': 'Du',
+      'roleAgent': 'Agent',
+      'moreInChat_one': '+ {{count}} weiterer Treffer in diesem Chat',
+      'moreInChat_other': '+ {{count}} weitere Treffer in diesem Chat',
+      'loadMore': 'Weitere Chats laden ({{shown}} von {{total}})'
     },
     inbox: {
       'title': 'Posteingang',

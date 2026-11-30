@@ -30,6 +30,7 @@ import { SettingsView as AdminConsoleView } from './routes/SettingsView';
 import { UserSettingsView } from './routes/UserSettingsView';
 import { AutomationView } from './routes/AutomationView';
 import { InboxView } from './routes/InboxView';
+import { SearchView } from './routes/SearchView';
 import { AppSidebar } from './components/app-sidebar';
 import { SidebarProvider, SidebarInset, useSidebar } from './components/ui/sidebar';
 import { useChatSidebar } from './context/chat-sidebar-context';
@@ -123,6 +124,7 @@ function AuthenticatedApp() {
   const isUserSettingsRoute = location.pathname.startsWith('/user-settings');
   const isAutomationRoute = location.pathname.startsWith('/automation');
   const isInboxRoute = location.pathname.startsWith('/inbox');
+  const isSearchRoute = location.pathname.startsWith('/search');
 
   const isAdmin = user?.role === 'admin';
   const {
@@ -235,7 +237,7 @@ function AuthenticatedApp() {
     }
   }, [agents, primary.type, primary.id, isInitializing, isChatRoute]);
 
-  const showGlobalTopbar = !isChatRoute && (isAdminRoute || isUserSettingsRoute || isAutomationRoute || isInboxRoute);
+  const showGlobalTopbar = !isChatRoute && (isAdminRoute || isUserSettingsRoute || isAutomationRoute || isInboxRoute || isSearchRoute);
 
   const handleDeleteCurrentChat = async () => {
     const chatId = location.pathname.startsWith('/chat/') ? location.pathname.split('/')[2] : null;
@@ -381,6 +383,7 @@ function AuthenticatedApp() {
                     />
                     <Route path="/automation" element={<AutomationView />} />
                     <Route path="/inbox" element={<InboxView />} />
+                    <Route path="/search" element={<SearchView />} />
                     <Route path="/user-settings" element={<UserSettingsView />} />
                     <Route path="/settings" element={<Navigate to="/user-settings" replace />} />
                     <Route path="/" element={<Navigate to="/chat" replace />} />

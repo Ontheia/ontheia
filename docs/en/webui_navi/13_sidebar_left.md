@@ -33,7 +33,16 @@ Button at the top left — opens an empty chat without project assignment.
 Opens the [inbox](/en/webui_navi/16_inbox/) with the approvals, results and errors of background runs. The number next to it is the count of open entries; with the sidebar collapsed, a dot on the icon shows that something is open.
 
 ### Search Field
-Filters the chat list by title. Search is performed locally over loaded entries.
+Typing filters the chat list by title, locally over the loaded entries.
+
+**Enter** or the **↵** button at the right of the field searches the **content** of all your chats (from 3 characters). The hits appear in the chat area at `/search?q=…`; on a phone the sidebar closes.
+
+- The search covers your own messages, the agents' answers and the chat titles, including chats in projects and chats from triggers and schedules. Tool results, system messages and deleted messages are not included.
+- Every word also matches as a word beginning: "invoice" finds "invoices". With several words, each must occur in the same message.
+- The list is grouped by chat and sorted by relevance; a match in the title counts most. Each chat shows its title, project, date and up to three hits with an excerpt, the search term highlighted. "+ n more hits" opens the chat.
+- Clicking the title opens the chat; clicking a hit jumps to that message in the chat and highlights it briefly.
+- The first 20 chats are shown, **Load more chats** fetches the next. The browser's Back button returns from a chat to the hit list.
+- Moving from the hit list into a chat clears the search field, so the sidebar does not stay filtered by the search term. On the hit list the term is back in the field.
 
 ### Projects
 Groups chats under a freely chosen project name. A chat can be assigned to a project. Projects are user-specific (only visible to the own account).
