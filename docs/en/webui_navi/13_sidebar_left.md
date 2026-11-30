@@ -50,6 +50,13 @@ Groups chats under a freely chosen project name. A chat can be assigned to a pro
 ### History
 Shows all chats without project assignment, sorted chronologically descending.
 
+### Chat titles
+A new chat is first named after its first message. If a summarizer model is set in the administration ([General › Summarizer](/en/webui_navi/02_admin_general/)), it names the chat once after the first successful answer, with 3 to 6 words in the language of the conversation. The new title appears after a few seconds without reloading.
+
+- A title you set yourself (Rename) is never overwritten, not even when you rename while the title is being created.
+- Chats from triggers and schedules keep the title from their template.
+- If creating the title fails or no model is set, the first message stays the title.
+
 ### Chat Entry (Context Menu)
 Right-click or ⋯-menu on a chat entry:
 

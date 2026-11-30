@@ -1036,6 +1036,13 @@ export function ChatSidebarProvider({ children }: { children: ReactNode }) {
                       n.onclick = () => { window.focus(); window.location.assign('/inbox'); };
                     }
                   }
+                  // The summarizer named a new chat after its first answer.
+                  if (payload?.type === 'chat_title' && typeof payload.chat_id === 'string'
+                    && typeof payload.title === 'string' && payload.title.trim()) {
+                    setMessages((prev) => prev.map((entry) =>
+                      entry.id === payload.chat_id ? { ...entry, preview: payload.title } : entry
+                    ));
+                  }
                   if (payload?.type === 'cron_complete') {
                     window.dispatchEvent(new CustomEvent('ontheia:cron_complete', { detail: payload }));
                     if ('Notification' in window && Notification.permission === 'granted') {

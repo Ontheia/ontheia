@@ -48,6 +48,7 @@ import { filterRunTools, loadServerTools } from '../routes/mcp-utils.js';
 import { loadUserSettings } from '../routes/auth.js';
 import { upsertChat, insertChatMessage, updateChatMessage, normalizeChatSettings } from '../routes/chat-utils.js';
 import { observeRun } from '../metrics.js';
+import { generateChatTitle } from './ChatTitleService.js';
 import { ChainRunner } from './chain-runner.js';
 import { buildSystemMessages, appendDateTimeContext, appendMemoryContext, appendArtifactContext, formatMemoryContext } from './prompt-utils.js';
 import { runAgentSnapshots } from '../routes/runs-state.js';
@@ -450,6 +451,10 @@ export class RunService {
       });
 
       // 2. Chat & History Persistence
+      // A chat without an agent answer yet gets a title from the summarizer
+      // after this run's answer (see ChatTitleService). Not when the caller
+      // named the chat itself, as triggers and schedules do.
+      let titleCandidate: { currentTitle: string; question: string } | null = null;
       if (chatId) {
         const activeChatId = chatId;
         await withRls(this.db, userId, role, async (client) => {
@@ -468,6 +473,19 @@ export class RunService {
           });
           if (userText) {
             await insertChatMessage(this.db, client, { chatId: activeChatId, runId, role: 'user', content: userText });
+          }
+          if (!context.title && userText) {
+            const state = await client.query(
+              `SELECT c.title,
+                      EXISTS (SELECT 1 FROM app.chat_messages m
+                               WHERE m.chat_id = c.id AND m.role = 'agent' AND m.deleted_at IS NULL) AS answered
+                 FROM app.chats c WHERE c.id = $1`,
+              [activeChatId]
+            );
+            const row = state.rows[0];
+            if (row && !row.answered && typeof row.title === 'string' && row.title.length > 0) {
+              titleCandidate = { currentTitle: row.title, question: userText };
+            }
           }
         });
       }
@@ -811,6 +829,31 @@ export class RunService {
 
       const hasError = events.some(e => e.type === 'error');
       observeRun(enrichedInput.agent_id, enrichedInput.task_id, hasError ? 'error' : 'success', Number(process.hrtime.bigint() - runStart) / 1e9);
+
+      // 5b. Name a new chat after its first successful answer — in the
+      // background, so the run does not wait for it. Only with a summarizer
+      // model; without one the title stays as it is.
+      const summarizer = userSettings.rollingSummary ?? {};
+      if (titleCandidate && chatId && !hasError && summarizer.providerId && summarizer.modelId) {
+        const completeEvent = capturedEvents.find(e => e.type === 'complete') as { output?: unknown } | undefined;
+        const answer = typeof completeEvent?.output === 'string' ? completeEvent.output.trim() : '';
+        if (answer) {
+          const candidate: { currentTitle: string; question: string } = titleCandidate;
+          void generateChatTitle({
+            db: this.db,
+            orchestrator: this.orchestrator,
+            userId,
+            role,
+            chatId,
+            currentTitle: candidate.currentTitle,
+            question: candidate.question,
+            answer,
+            providerId: summarizer.providerId,
+            modelId: summarizer.modelId,
+            logger
+          });
+        }
+      }
 
       // 6. Auto Memory Write (opt-in via policy.allowWrite)
       if (memoryConfig.enabled && !hasError && policy.allowWrite) {

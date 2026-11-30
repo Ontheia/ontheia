@@ -68,7 +68,7 @@
 | Token-Schwellenwert | Zahl | Gesamttokens aller Chat-Nachrichten, ab dem komprimiert wird. Standard: 32 000. |
 | Mindest-Klartextfenster | Zahl | Anzahl der letzten Nachrichten, die immer im Volltext erhalten bleiben. Standard: 20. |
 
-> Speichern über **[Übernehmen]**. Ohne Provider und Modell bleibt die Komprimierung inaktiv. Weitere Informationen: [Kontext-Komprimierung](/de/admin/general/04_rolling_summary/).
+> Speichern über **[Übernehmen]**. Ohne Provider und Modell bleibt die Komprimierung inaktiv, und neue Chats behalten als Titel ihre erste Nachricht. Mit Modell benennt der Summarizer jeden neuen Chat nach der ersten erfolgreichen Antwort einmalig, siehe [Linke Sidebar](/de/webui_navi/13_sidebar_left/). Weitere Informationen: [Kontext-Komprimierung](/de/admin/general/04_rolling_summary/).
 
 ---
 

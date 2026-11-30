@@ -68,7 +68,7 @@
 | Token Threshold | Number | Total tokens of all chat messages above which compression triggers. Default: 32,000. |
 | Minimum Plaintext Window | Number | Number of most recent messages always kept as full text. Default: 20. |
 
-> Save via **[Apply]**. Without provider and model configured, compression remains inactive. See [Context Compression](/en/admin/general/04_rolling_summary/) for details.
+> Save via **[Apply]**. Without provider and model configured, compression remains inactive and new chats keep their first message as title. With a model, the summarizer names every new chat once after its first successful answer, see [Left sidebar](/en/webui_navi/13_sidebar_left/). See [Context Compression](/en/admin/general/04_rolling_summary/) for details.
 
 ---
 

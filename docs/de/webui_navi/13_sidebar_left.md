@@ -50,6 +50,13 @@ Gruppiert Chats unter einem frei wählbaren Projektnamen. Ein Chat kann einem Pr
 ### Verlauf
 Zeigt alle Chats ohne Projekt-Zuordnung, chronologisch absteigend.
 
+### Chat-Titel
+Ein neuer Chat heißt zunächst wie seine erste Nachricht. Ist in der Administration ein Summarizer-Modell eingestellt ([Allgemein › Summarizer](/de/webui_navi/02_admin_general/)), benennt es den Chat nach der ersten erfolgreichen Antwort einmalig mit 3 bis 6 Wörtern in der Sprache des Gesprächs. Der neue Titel erscheint nach wenigen Sekunden ohne Neuladen.
+
+- Ein Titel, den du selbst vergibst (Umbenennen), wird nie überschrieben, auch nicht, wenn du während der Erzeugung umbenennst.
+- Chats aus Triggern und Zeitplänen behalten den Titel aus ihrer Vorlage.
+- Schlägt die Erzeugung fehl oder ist kein Modell eingestellt, bleibt die erste Nachricht der Titel.
+
 ### Chat-Eintrag (Kontextmenü)
 Rechtsklick oder ⋯-Menü auf einem Chat-Eintrag:
 

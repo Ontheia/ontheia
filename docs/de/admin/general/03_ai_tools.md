@@ -13,6 +13,7 @@ Der Summarizer komprimiert ältere Chat-Verläufe automatisch, sobald der Kontex
 - **Konfiguration:** Auswahl von Provider, Modell, Token-Schwellenwert und Mindest-Klartextfenster (Standard: 20).
 - **Vorbelegung:** Die Installation setzt Provider/Modell auf den Install-Default und den Token-Schwellenwert auf 8 000 — die Komprimierung ist damit ab Werk aktiv.
 - **Anforderung:** Ein leistungsfähiges Modell verbessert die Summary-Qualität; ein schnelles und günstiges Modell reduziert die Latenz bei Komprimierungen.
+- **Chat-Titel:** Dasselbe Modell benennt neue Chats. Nach der ersten erfolgreichen Antwort eines Chats erzeugt es im Hintergrund einmalig einen Titel aus 3 bis 6 Wörtern, aus der ersten Nachricht und dem Anfang der Antwort. Ohne Provider und Modell bleibt der Titel die erste Nachricht.
 
 Vollständige Beschreibung: [Kontext-Komprimierung](/de/admin/general/04_rolling_summary/)
 
