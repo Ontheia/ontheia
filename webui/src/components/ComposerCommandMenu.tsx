@@ -21,6 +21,7 @@
  * or contact https://ontheia.ai
  */
 
+import { useEffect } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { ComposerCommandMatchable } from '@/lib/composer-commands';
 
@@ -30,15 +31,25 @@ export interface ComposerCommand extends ComposerCommandMatchable {
   icon: LucideIcon;
 }
 
+/** One line of the menu: a command, or a template in the template mode. */
+export interface ComposerMenuItem {
+  id: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+}
+
 export const COMPOSER_COMMAND_MENU_ID = 'composer-command-menu';
 
 export const composerCommandOptionId = (id: string) => `composer-command-${id}`;
 
 interface ComposerCommandMenuProps {
-  commands: ComposerCommand[];
+  items: ComposerMenuItem[];
   activeIndex: number;
-  onSelect: (command: ComposerCommand) => void;
+  onSelect: (index: number) => void;
   onHover: (index: number) => void;
+  /** Shown instead of the list when there are no items. */
+  emptyText?: string;
 }
 
 /**
@@ -46,26 +57,38 @@ interface ComposerCommandMenuProps {
  * list through aria-activedescendant; a mouse down here must not take focus
  * away from it, or the next key would land nowhere.
  */
-export function ComposerCommandMenu({ commands, activeIndex, onSelect, onHover }: ComposerCommandMenuProps) {
+export function ComposerCommandMenu({ items, activeIndex, onSelect, onHover, emptyText }: ComposerCommandMenuProps) {
+  // Arrow keys move the highlight beyond the visible part of a long list.
+  const activeId = items[activeIndex]?.id;
+  useEffect(() => {
+    if (activeId) document.getElementById(composerCommandOptionId(activeId))?.scrollIntoView({ block: 'nearest' });
+  }, [activeId]);
+  if (items.length === 0) {
+    return (
+      <div id={COMPOSER_COMMAND_MENU_ID} className="composer-command-menu composer-command-empty" role="status">
+        {emptyText}
+      </div>
+    );
+  }
   return (
     <ul id={COMPOSER_COMMAND_MENU_ID} role="listbox" className="composer-command-menu">
-      {commands.map((command, index) => {
-        const Icon = command.icon;
+      {items.map((item, index) => {
+        const Icon = item.icon;
         return (
           <li
-            key={command.id}
-            id={composerCommandOptionId(command.id)}
+            key={item.id}
+            id={composerCommandOptionId(item.id)}
             role="option"
             aria-selected={index === activeIndex}
             className={`composer-command-item${index === activeIndex ? ' is-active' : ''}`}
             onMouseDown={(event) => event.preventDefault()}
             onMouseEnter={() => onHover(index)}
-            onClick={() => onSelect(command)}
+            onClick={() => onSelect(index)}
           >
             <Icon className="composer-command-icon" width={16} height={16} aria-hidden="true" />
             <span className="composer-command-text">
-              <span className="composer-command-label">/{command.keywords[0]} · {command.label}</span>
-              <span className="composer-command-description">{command.description}</span>
+              <span className="composer-command-label">{item.title}</span>
+              <span className="composer-command-description">{item.description}</span>
             </span>
           </li>
         );

@@ -28,7 +28,10 @@
  * command. As soon as nothing matches it gets out of the way, so a message
  * with a path ("check /home/user/file.txt") is still sent as typed.
  */
-export type ComposerCommandId = 'optimize' | 'search' | 'trace';
+export type ComposerCommandId = 'template' | 'optimize' | 'search' | 'copy' | 'rename' | 'new' | 'trace';
+
+/** Modes in which the composer edits something other than the message. */
+export type ComposerMode = 'search' | 'template' | 'rename';
 
 export interface ComposerCommandMatchable {
   id: ComposerCommandId;
@@ -91,4 +94,19 @@ export function removeCommandToken(
     start -= 1;
   }
   return { text: input.slice(0, start) + after, caret: start };
+}
+
+/** Inserts text at a position, the caret going behind it. */
+export function insertAt(input: string, at: number, insert: string): { text: string; caret: number } {
+  const position = Math.max(0, Math.min(at, input.length));
+  return { text: input.slice(0, position) + insert + input.slice(position), caret: position + insert.length };
+}
+
+/** Case-insensitive filter of templates by title and content. */
+export function filterTemplates<T extends { title: string; content: string }>(templates: readonly T[], query: string): T[] {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...templates];
+  return templates.filter(
+    (template) => template.title.toLowerCase().includes(needle) || template.content.toLowerCase().includes(needle)
+  );
 }

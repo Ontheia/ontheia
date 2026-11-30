@@ -22,7 +22,7 @@
  */
 import { flushSync } from 'react-dom';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -32,7 +32,10 @@ import {
   Copy,
   Eye,
   EyeOff,
+  FileText,
   Loader2,
+  MessageSquarePlus,
+  Pencil,
   Play,
   Search,
   Shield,
@@ -51,6 +54,7 @@ import {
   approveToolCall,
   runChain,
   listPromptTemplates,
+  renameChat,
   createPromptTemplate,
   deletePromptTemplate,
   listChains,
@@ -99,12 +103,19 @@ import { PanelRightClose, PanelRightOpen, PanelLeftOpen, PanelLeftClose } from '
 import { copyText } from '@/lib/clipboard';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
-import { matchComposerCommands, removeCommandToken } from '@/lib/composer-commands';
+import {
+  filterTemplates,
+  insertAt,
+  matchComposerCommands,
+  removeCommandToken,
+  type ComposerMode
+} from '@/lib/composer-commands';
 import {
   ComposerCommandMenu,
   COMPOSER_COMMAND_MENU_ID,
   composerCommandOptionId,
-  type ComposerCommand
+  type ComposerCommand,
+  type ComposerMenuItem
 } from '@/components/ComposerCommandMenu';
 import { localizeError } from '@/lib/error-utils';
 import { accumulateUsage, usageTotals, usageLastPrompt, formatTokens } from '@/lib/token-usage';
@@ -333,6 +344,7 @@ export function ChatView({
   const { id: chatId } = useParams<{ id: string }>();
   const activeChatId = chatId ?? null;
   const navigate = useNavigate();
+  const location = useLocation();
   const [message, setMessage] = useState('');
   const [events, setEvents] = useState<RunEvent[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -345,9 +357,16 @@ export function ChatView({
   const [panelSource, setPanelSource] = useState<{ source: ArtifactPanelSource; nonce: number } | null>(null);
   const [cronReloadKey, setCronReloadKey] = useState(0);
   const [motd, setMotd] = useState<string | null>(null);
-  // Search mode of the composer, started from the "/" menu: the textarea then
-  // edits messageSearch instead of the message, which stays untouched.
-  const [showSearch, setShowSearch] = useState(false);
+  // Mode of the composer, started from the "/" menu. In a mode the textarea
+  // edits something else (the in-chat search term, a template filter, the
+  // chat title); the message stays untouched as the draft and returns when
+  // the mode ends. modeCaret is where the "/word" stood in that draft.
+  const [composerMode, setComposerMode] = useState<ComposerMode | null>(null);
+  const [modeInput, setModeInput] = useState('');
+  const [modeCaret, setModeCaret] = useState(0);
+  const [modeTemplates, setModeTemplates] = useState<PromptTemplate[] | null>(null);
+  // Short confirmation above the composer ("Answer copied"), gone after 2 s.
+  const [composerNotice, setComposerNotice] = useState<string | null>(null);
   const [commandIndex, setCommandIndex] = useState(0);
   // Caret of the composer; the "/" menu looks at the word right before it.
   const [composerCaret, setComposerCaret] = useState(0);
@@ -455,13 +474,31 @@ export function ChatView({
     setIsProcessing(false);
     setLoading(false);
     setShowDetails(false);
-    setShowSearch(false);
+    setComposerMode(null);
+    setModeInput('');
     setMessageSearch('');
     // Here and not in the history load below: that one also runs for every
     // change of the in-chat search and would wipe the draft behind it.
     setMessage('');
     setConnectionLost(false);
   }, [activeChatId]);
+
+  // "/new" hands the text next to its "/word" to the new chat as its draft.
+  // This runs after the reset above, so the draft survives it.
+  useEffect(() => {
+    const draft = (location.state as { composerDraft?: unknown } | null)?.composerDraft;
+    if (typeof draft !== 'string' || !draft) return;
+    setMessage(draft);
+    setComposerCaret(draft.length);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on arrival in a chat
+  }, [activeChatId]);
+
+  useEffect(() => {
+    if (!composerNotice) return;
+    const timeout = window.setTimeout(() => setComposerNotice(null), 2000);
+    return () => window.clearTimeout(timeout);
+  }, [composerNotice]);
 
   useEffect(() => {
     if (!focusMessageId || !messages.some((msg) => msg.id === focusMessageId)) return;
@@ -521,7 +558,8 @@ export function ChatView({
     defaultToolApproval,
     preferences,
     setActiveRunForChat,
-    activeRunByChatId
+    activeRunByChatId,
+    refreshChats
   } = useChatSidebar();
   const sidebarChatEntry = useMemo(
     () => (sidebarMessages ?? []).find((entry) => entry.id === activeChatId) ?? null,
@@ -1299,11 +1337,25 @@ export function ChatView({
 
   // "/" menu of the composer. A command that has nothing to act on (search
   // or trace in an empty chat) is not offered, so "/" there stays plain text.
+  const lastAgentMessage = useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i -= 1) {
+      if (messages[i].role === 'agent' && messages[i].content?.trim()) return messages[i];
+    }
+    return null;
+  }, [messages]);
+
   const composerCommands = useMemo<ComposerCommand[]>(() => {
     const hasMessages = messages.length > 0;
     const keywords = (english: string, localized: string) =>
       Array.from(new Set([localized.toLowerCase(), english]));
     return [
+      {
+        id: 'template' as const,
+        keywords: keywords('template', t('commandTemplateKeyword')),
+        label: t('commandTemplateLabel'),
+        description: t('commandTemplateDescription'),
+        icon: FileText
+      },
       Boolean(optimizerChainId) && {
         id: 'optimize' as const,
         keywords: keywords('optimize', t('commandOptimizeKeyword')),
@@ -1318,6 +1370,27 @@ export function ChatView({
         description: t('commandSearchDescription'),
         icon: Search
       },
+      Boolean(lastAgentMessage) && !isProcessing && {
+        id: 'copy' as const,
+        keywords: keywords('copy', t('commandCopyKeyword')),
+        label: t('commandCopyLabel'),
+        description: t('commandCopyDescription'),
+        icon: Copy
+      },
+      hasMessages && Boolean(activeChatId) && {
+        id: 'rename' as const,
+        keywords: keywords('rename', t('commandRenameKeyword')),
+        label: t('commandRenameLabel'),
+        description: t('commandRenameDescription'),
+        icon: Pencil
+      },
+      hasMessages && {
+        id: 'new' as const,
+        keywords: keywords('new', t('commandNewKeyword')),
+        label: t('commandNewLabel'),
+        description: t('commandNewDescription'),
+        icon: MessageSquarePlus
+      },
       hasMessages && {
         id: 'trace' as const,
         keywords: keywords('trace', t('commandTraceKeyword')),
@@ -1326,20 +1399,131 @@ export function ChatView({
         icon: showDetails ? EyeOff : Eye
       }
     ].filter((command): command is ComposerCommand => Boolean(command));
-  }, [messages.length, showDetails, t]);
+  }, [messages.length, lastAgentMessage, isProcessing, activeChatId, showDetails, t]);
 
   const commandMatches = useMemo(
     () =>
-      showSearch || message === commandMenuDismissedFor
+      composerMode || message === commandMenuDismissedFor
         ? null
         : matchComposerCommands(message, composerCaret, composerCommands),
-    [showSearch, message, composerCaret, commandMenuDismissedFor, composerCommands]
+    [composerMode, message, composerCaret, commandMenuDismissedFor, composerCommands]
   );
-  const commandMenuOpen = commandMatches !== null;
-  const activeCommandIndex = commandMatches ? Math.min(commandIndex, commandMatches.matches.length - 1) : 0;
+
+  // The templates the template mode offers, filtered by what is typed.
+  const templateMatches = useMemo(
+    () => (composerMode === 'template' && modeTemplates ? filterTemplates(modeTemplates, modeInput) : []),
+    [composerMode, modeTemplates, modeInput]
+  );
+
+  // What the menu above the composer lists: the commands, or the templates.
+  const menuItems = useMemo<ComposerMenuItem[] | null>(() => {
+    if (commandMatches) {
+      return commandMatches.matches.map((command) => ({
+        id: command.id,
+        title: `/${command.keywords[0]} · ${command.label}`,
+        description: command.description,
+        icon: command.icon
+      }));
+    }
+    if (composerMode === 'template' && modeTemplates) {
+      return templateMatches.map((template) => ({
+        id: `template-${template.id}`,
+        title: template.title,
+        description: template.content.replace(/\s+/g, ' ').trim(),
+        icon: FileText
+      }));
+    }
+    return null;
+  }, [commandMatches, composerMode, modeTemplates, templateMatches]);
+  const activeMenuIndex = menuItems && menuItems.length > 0 ? Math.min(commandIndex, menuItems.length - 1) : 0;
+
+  const focusComposer = (caret?: number) => {
+    requestAnimationFrame(() => {
+      const textarea = composerTextareaRef.current;
+      if (!textarea) return;
+      textarea.focus();
+      if (caret !== undefined) textarea.setSelectionRange(caret, caret);
+    });
+  };
+
+  // Templates for the template mode: those of the selected task or chain, of
+  // the agent and the global ones, together — the list has no scope picker.
+  const loadModeTemplates = async () => {
+    setModeTemplates(null);
+    const requests: Array<Promise<PromptTemplate[]>> = [listPromptTemplates({ scope: 'global' })];
+    if (primary.type === 'agent') {
+      requests.push(listPromptTemplates({ scope: 'agent', targetId: primary.id }));
+      if (secondary?.id.startsWith('chain:')) {
+        requests.push(listPromptTemplates({ scope: 'chain', targetId: secondary.id.replace(/^chain:/, '') }));
+      } else if (secondary) {
+        requests.push(listPromptTemplates({ scope: 'task', targetId: secondary.id }));
+      }
+    }
+    const results = await Promise.allSettled(requests);
+    const seen = new Set<string>();
+    const merged: PromptTemplate[] = [];
+    // Most specific first: task or chain, then agent, then global.
+    for (const result of [...results].reverse()) {
+      if (result.status !== 'fulfilled' || !Array.isArray(result.value)) continue;
+      for (const template of result.value) {
+        if (seen.has(template.id)) continue;
+        seen.add(template.id);
+        merged.push(template);
+      }
+    }
+    setModeTemplates(merged);
+  };
+
+  const enterComposerMode = (mode: ComposerMode, draftCaret: number, input = '') => {
+    setModeCaret(draftCaret);
+    setModeInput(input);
+    setCommandIndex(0);
+    setComposerMode(mode);
+    if (mode === 'search') setMessageSearch('');
+    requestAnimationFrame(() => {
+      const textarea = composerTextareaRef.current;
+      if (!textarea) return;
+      textarea.focus();
+      // The rename starts with the current title, selected, so typing replaces it.
+      textarea.setSelectionRange(mode === 'rename' ? 0 : input.length, input.length);
+    });
+  };
+
+  const exitComposerMode = () => {
+    const wasSearch = composerMode === 'search';
+    setComposerMode(null);
+    setModeInput('');
+    setModeTemplates(null);
+    setCommandIndex(0);
+    if (wasSearch) setMessageSearch('');
+    focusComposer(modeCaret);
+  };
+
+  const submitRename = async () => {
+    const title = modeInput.trim();
+    const current = sidebarChatEntry?.preview ?? '';
+    exitComposerMode();
+    if (!activeChatId || !title || title === current) return;
+    try {
+      await renameChat(activeChatId, title);
+      await refreshChats();
+    } catch (error) {
+      setError(localizeError(error, t, 'commandRenameFailed'));
+    }
+  };
+
+  const pickModeTemplate = (index: number) => {
+    const template = templateMatches[index];
+    if (!template) return;
+    setComposerMode(null);
+    setModeInput('');
+    setModeTemplates(null);
+    setCommandIndex(0);
+    insertTemplateAt(template, message, modeCaret);
+  };
 
   // Only the "/word" goes; the rest of the message stays as the draft, which
-  // a command such as the search leaves untouched until it ends.
+  // a mode such as the search leaves untouched until it ends.
   const runComposerCommand = (command: ComposerCommand) => {
     if (!commandMatches) return;
     const { text, caret } = removeCommandToken(message, commandMatches.token);
@@ -1347,44 +1531,54 @@ export function ChatView({
     setComposerCaret(caret);
     setCommandIndex(0);
     setCommandMenuDismissedFor(null);
-    if (command.id === 'search') {
-      setMessageSearch('');
-      setShowSearch(true);
-    } else if (command.id === 'trace') {
-      setShowDetails((prev) => !prev);
-    } else if (command.id === 'optimize') {
-      // The textarea is locked while the chain runs and loses focus.
-      void handleOptimizePrompt(text).then(() => {
-        requestAnimationFrame(() => { composerTextareaRef.current?.focus(); });
-      });
+    switch (command.id) {
+      case 'search':
+        enterComposerMode('search', caret);
+        return;
+      case 'template':
+        enterComposerMode('template', caret);
+        void loadModeTemplates();
+        return;
+      case 'rename':
+        enterComposerMode('rename', caret, sidebarChatEntry?.preview ?? '');
+        return;
+      case 'new':
+        // Like "New chat" in the sidebar, without a project; the rest of the
+        // text goes along as the new chat's draft.
+        setMessage('');
+        navigate(`/chat/${Date.now().toString()}`, { state: text.trim() ? { composerDraft: text } : null });
+        return;
+      case 'copy':
+        if (lastAgentMessage) {
+          void copyText(lastAgentMessage.content).then((ok) =>
+            setComposerNotice(ok ? t('commandCopyDone') : t('commandCopyFailed'))
+          );
+        }
+        break;
+      case 'trace':
+        setShowDetails((prev) => !prev);
+        break;
+      case 'optimize':
+        // The textarea is locked while the chain runs and loses focus.
+        void handleOptimizePrompt(text).then(() => focusComposer());
+        break;
     }
-    requestAnimationFrame(() => {
-      const textarea = composerTextareaRef.current;
-      if (!textarea) return;
-      textarea.focus();
-      if (command.id !== 'search') textarea.setSelectionRange(caret, caret);
-    });
-  };
-
-  const exitComposerSearch = () => {
-    setShowSearch(false);
-    setMessageSearch('');
-    requestAnimationFrame(() => { composerTextareaRef.current?.focus(); });
+    focusComposer(caret);
   };
 
   const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing) return;
+    const listItems = menuItems ?? [];
+    if (listItems.length > 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setCommandIndex((activeMenuIndex + step + listItems.length) % listItems.length);
+      return;
+    }
     if (commandMatches) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const step = e.key === 'ArrowDown' ? 1 : -1;
-        const count = commandMatches.matches.length;
-        setCommandIndex((activeCommandIndex + step + count) % count);
-        return;
-      }
       if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
         e.preventDefault();
-        runComposerCommand(commandMatches.matches[activeCommandIndex]);
+        runComposerCommand(commandMatches.matches[activeMenuIndex]);
         return;
       }
       if (e.key === 'Escape') {
@@ -1393,13 +1587,16 @@ export function ChatView({
         return;
       }
     }
-    if (showSearch) {
-      // The search is one line; Enter has nothing to send.
+    if (composerMode) {
+      // A mode edits one line; Enter confirms it where there is something to
+      // confirm and never sends.
       if (e.key === 'Escape') {
         e.preventDefault();
-        exitComposerSearch();
-      } else if (e.key === 'Enter') {
+        exitComposerMode();
+      } else if (e.key === 'Enter' || (e.key === 'Tab' && composerMode === 'template')) {
         e.preventDefault();
+        if (composerMode === 'template') pickModeTemplate(activeMenuIndex);
+        else if (composerMode === 'rename') void submitRename();
       }
       return;
     }
@@ -2087,7 +2284,7 @@ export function ChatView({
     [loadTemplates, templatesOpen]
   );
 
-  const handleInsertTemplate = useCallback(
+  const resolveTemplate = useCallback(
     (template: PromptTemplate) => {
       const now = new Date();
       const ctx: Record<string, string> = {
@@ -2102,14 +2299,34 @@ export function ChatView({
         current_date: now.toLocaleDateString('de-DE', { timeZone: runtimeSettings.timezone || 'Europe/Berlin', weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),
         current_time: now.toLocaleTimeString('de-DE', { timeZone: runtimeSettings.timezone || 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }),
       };
-      const resolved = template.content.replace(/\$\{(\w+)\}|\{\{(\w+)\}\}/g, (_, a, b) => ctx[a ?? b] ?? _);
-      setMessage(resolved);
-      setTemplatesOpen(false);
-      requestAnimationFrame(() => {
-        composerTextareaRef.current?.focus();
-      });
+      return template.content.replace(/\$\{(\w+)\}|\{\{(\w+)\}\}/g, (_, a, b) => ctx[a ?? b] ?? _);
     },
     [user, activeChatId, primary, secondary, agents, runtimeSettings.timezone]
+  );
+
+  // Both ways in (the bookmark popover and "/template") insert at a position
+  // in the draft instead of replacing it: the caret, or where the "/word" was.
+  const insertTemplateAt = useCallback(
+    (template: PromptTemplate, base: string, at: number) => {
+      const { text, caret } = insertAt(base, at, resolveTemplate(template));
+      setMessage(text);
+      setComposerCaret(caret);
+      requestAnimationFrame(() => {
+        const textarea = composerTextareaRef.current;
+        if (!textarea) return;
+        textarea.focus();
+        textarea.setSelectionRange(caret, caret);
+      });
+    },
+    [resolveTemplate]
+  );
+
+  const handleInsertTemplate = useCallback(
+    (template: PromptTemplate) => {
+      setTemplatesOpen(false);
+      insertTemplateAt(template, message, composerCaret);
+    },
+    [insertTemplateAt, message, composerCaret]
   );
 
   const handleDeleteTemplate = useCallback((template: PromptTemplate) => {
@@ -2668,30 +2885,55 @@ export function ChatView({
                 <span>{t('commandOptimizeRunning')}</span>
               </div>
             )}
-            {showSearch && (
+            {composerNotice && !composerMode && !optimizing && (
+              <div className="composer-mode-chip" role="status">
+                <Check width={14} height={14} aria-hidden="true" />
+                <span>{composerNotice}</span>
+              </div>
+            )}
+            {composerMode && (
               <div className="composer-mode-chip">
-                <Search width={14} height={14} aria-hidden="true" />
-                <span>{t('commandSearchActive')}</span>
+                {composerMode === 'search' && <Search width={14} height={14} aria-hidden="true" />}
+                {composerMode === 'template' && <FileText width={14} height={14} aria-hidden="true" />}
+                {composerMode === 'rename' && <Pencil width={14} height={14} aria-hidden="true" />}
+                <span>
+                  {composerMode === 'search'
+                    ? t('commandSearchActive')
+                    : composerMode === 'template'
+                      ? t('commandTemplateActive')
+                      : t('commandRenameActive')}
+                </span>
                 <button
                   type="button"
                   className="composer-mode-chip-close"
-                  onClick={exitComposerSearch}
-                  aria-label={t('commandSearchEnd')}
+                  onClick={exitComposerMode}
+                  aria-label={t('commandModeEnd')}
                 >
                   <X width={14} height={14} aria-hidden="true" />
                 </button>
               </div>
             )}
             <div className="composer-textarea">
-              {commandMatches && (
+              {composerMode === 'template' && !modeTemplates && (
+                <div className="composer-command-menu composer-command-empty" role="status">
+                  {t('templatesLoading')}
+                </div>
+              )}
+              {menuItems && (
                 <ComposerCommandMenu
-                  commands={commandMatches.matches}
-                  activeIndex={activeCommandIndex}
-                  onSelect={runComposerCommand}
+                  items={menuItems}
+                  activeIndex={activeMenuIndex}
+                  onSelect={(index) => {
+                    if (commandMatches) runComposerCommand(commandMatches.matches[index]);
+                    else pickModeTemplate(index);
+                  }}
                   onHover={setCommandIndex}
+                  emptyText={
+                    modeTemplates && modeTemplates.length > 0 ? t('commandTemplateNoMatch') : t('noTemplates')
+                  }
                 />
               )}
-              {!showSearch && (
+              {!composerMode && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -2724,9 +2966,13 @@ export function ChatView({
               <textarea
                 ref={composerTextareaRef}
                 placeholder={
-                  showSearch
+                  composerMode === 'search'
                     ? t('searchMessages')
-                    : (isProcessing || isRunActive) && composerStatus
+                    : composerMode === 'template'
+                      ? t('commandTemplatePlaceholder')
+                      : composerMode === 'rename'
+                        ? t('commandRenamePlaceholder')
+                        : (isProcessing || isRunActive) && composerStatus
                       ? composerStatus.text
                       : t('typeMessage')
                 }
@@ -2736,10 +2982,13 @@ export function ChatView({
                     : undefined
                 }
                 rows={2}
-                value={showSearch ? messageSearch : message}
+                value={composerMode === 'search' ? messageSearch : composerMode ? modeInput : message}
                 onChange={(event) => {
-                  if (showSearch) {
+                  if (composerMode === 'search') {
                     setMessageSearch(event.target.value);
+                  } else if (composerMode) {
+                    setModeInput(event.target.value);
+                    setCommandIndex(0);
                   } else {
                     setMessage(event.target.value);
                     setComposerCaret(event.target.selectionStart ?? event.target.value.length);
@@ -2747,12 +2996,14 @@ export function ChatView({
                   }
                 }}
                 onSelect={(event) => {
-                  if (!showSearch) setComposerCaret(event.currentTarget.selectionStart ?? 0);
+                  if (!composerMode) setComposerCaret(event.currentTarget.selectionStart ?? 0);
                 }}
                 onKeyDown={handleComposerKeyDown}
-                aria-controls={commandMenuOpen ? COMPOSER_COMMAND_MENU_ID : undefined}
+                aria-controls={menuItems ? COMPOSER_COMMAND_MENU_ID : undefined}
                 aria-activedescendant={
-                  commandMatches ? composerCommandOptionId(commandMatches.matches[activeCommandIndex].id) : undefined
+                  menuItems && menuItems.length > 0
+                    ? composerCommandOptionId(menuItems[activeMenuIndex].id)
+                    : undefined
                 }
                 aria-autocomplete="list"
                 disabled={loading || optimizing}

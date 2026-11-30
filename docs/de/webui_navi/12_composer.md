@@ -19,14 +19,19 @@ Ein **„/"** am Anfang der Eingabe oder nach einem Leerzeichen öffnet über de
 
 | Befehl | Wirkung |
 | --- | --- |
-| **/suche** (auch `/search`) | Macht die Textarea zum Suchfeld für die [Suche im Chat](/de/user/chat/04_interactions/). |
+| **/vorlage** (auch `/template`) | Das Menü zeigt die [Prompt-Vorlagen](#prompt-vorlagen-popover) zum gewählten Task bzw. zur Chain, zum Agenten und die globalen. Tippen filtert nach Titel und Inhalt. Die gewählte Vorlage wird dort eingefügt, wo das „/wort" stand. |
 | **/optimieren** (auch `/optimize`) | Schreibt den Prompt im Composer mit zusätzlichem Kontext um (Prompt-Optimierer). Der Text neben dem „/wort" wird ersetzt; währenddessen ist die Eingabe gesperrt. Erscheint nur, wenn ein Optimierer eingerichtet ist (`VITE_PROMPT_OPTIMIZER_CHAIN_ID`). |
+| **/suche** (auch `/search`) | Macht die Textarea zum Suchfeld für die [Suche im Chat](/de/user/chat/04_interactions/). |
+| **/kopieren** (auch `/copy`) | Kopiert die letzte Antwort des Agenten in die Zwischenablage. |
+| **/umbenennen** (auch `/rename`) | Zeigt den Titel des Chats markiert in der Textarea. **Enter** speichert den neuen Titel, **Esc** bricht ab. |
+| **/neu** (auch `/new`) | Öffnet einen neuen Chat ohne Projekt, wie „Neuer Chat" in der Seitenleiste. Text neben dem „/wort" steht danach im Composer des neuen Chats. |
 | **/trace** | Blendet das [Trace-Panel](/de/user/chat/05_trace_panel/) ein oder aus. |
 
 - **Bedienung:** Pfeiltasten wählen, **Enter** oder **Tab** führt aus, **Esc** schließt das Menü und lässt den Text stehen. Ein Klick auf einen Eintrag geht auch.
 - **Mitten im Text:** Ausgeführt wird nur das „/wort", es verschwindet aus der Eingabe. Der übrige Text bleibt stehen.
 - **Kein Treffer:** Passt kein Befehl mehr, schließt sich das Menü, und der Text wird ganz normal gesendet, etwa ein Pfad wie `/home/user/datei.txt`. „und/oder" oder eine URL öffnen das Menü gar nicht.
-- **Leerer Chat:** Solange ein Chat keine Nachrichten hat, bietet das Menü nur `/optimieren` an.
+- **Modi:** `/vorlage`, `/suche` und `/umbenennen` nutzen die Textarea vorübergehend für ihre eigene Eingabe. Darüber steht ein Etikett mit **✕**. **Esc** oder **✕** beenden den Modus, danach steht der vorher geschriebene Text wieder da.
+- **Leerer Chat:** Solange ein Chat keine Nachrichten hat, bietet das Menü nur `/vorlage` und `/optimieren` an.
 - **Während eines Laufs** ist die Textarea gesperrt und damit auch das Menü.
 
 ---
@@ -85,7 +90,7 @@ Die Auswahl wird pro Chat gespeichert (bleibt nach Chat-Wechsel und Neuladen erh
 | **Chain** | Spezifisch für die aktuell gewählte Chain. |
 | **Global** | Für alle Kontexte verfügbar. |
 
-**Aktionen:** Vorlage per Klick in die Textarea einfügen · Vorlage speichern · Vorlage löschen.
+**Aktionen:** Vorlage an der Cursorposition einfügen · Vorlage speichern · Vorlage löschen. Schneller einfügen lässt sich eine Vorlage mit dem Befehl `/vorlage`.
 
 ---
 

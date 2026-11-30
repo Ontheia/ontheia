@@ -6441,6 +6441,17 @@ textarea.app-input {
   white-space: nowrap;
 }
 
+.composer-command-empty {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: hsl(var(--muted-foreground));
+}
+
+.composer-command-menu:is(ul) {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
 .composer-command-item.is-active .composer-command-description {
   color: rgba(226, 232, 240, 0.8);
 }
