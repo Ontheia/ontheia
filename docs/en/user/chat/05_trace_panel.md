@@ -3,9 +3,9 @@
 The Trace-Panel is the central analysis tool in Ontheia. It provides deep insight into how the AI works by bundling information from memory, executed tools, and technical system events in one place.
 
 ## Activation
-The Trace-Panel is controlled via the **Eye Icon** at the top right of the chat window. 
-- **Show:** Click the icon to open the diagnostic details for the current chat.
-- **Hide:** Clicking again closes the panel to refocus on the conversation.
+The Trace-Panel is controlled with the **`/trace`** command in the composer (see [Composer](/en/webui_navi/12_composer/)). It appears below the last message.
+- **Show:** `/trace` opens the diagnostic details for the current chat.
+- **Hide:** another `/trace` closes the panel to refocus on the conversation.
 - **Automatic Reset:** When switching between different chats, the panel is automatically closed for privacy reasons.
 
 ## Structure & Tabs

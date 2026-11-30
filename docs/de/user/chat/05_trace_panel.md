@@ -3,9 +3,9 @@
 Das Trace-Panel ist das zentrale Analyse-Werkzeug in Ontheia. Es bietet einen tiefen Einblick in die Arbeitsweise der KI, indem es Informationen aus dem Gedächtnis, ausgeführte Werkzeuge und technische Systemereignisse an einem Ort bündelt.
 
 ## Aktivierung
-Das Trace-Panel wird über das **Augen-Icon** oben rechts im Chat-Fenster gesteuert. 
-- **Einblenden:** Klicke auf das Icon, um die Diagnose-Details für den aktuellen Chat zu öffnen.
-- **Ausblenden:** Ein erneuter Klick schließt das Panel wieder, um den Fokus auf das Gespräch zu legen.
+Das Trace-Panel wird über den Befehl **`/trace`** im Composer gesteuert (siehe [Composer](/de/webui_navi/12_composer/)). Es erscheint unter der letzten Nachricht.
+- **Einblenden:** `/trace` öffnet die Diagnose-Details für den aktuellen Chat.
+- **Ausblenden:** Ein erneutes `/trace` schließt das Panel wieder, um den Fokus auf das Gespräch zu legen.
 - **Automatischer Reset:** Beim Wechseln zwischen verschiedenen Chats wird das Panel aus Datenschutzgründen automatisch geschlossen.
 
 ## Aufbau & Tabs

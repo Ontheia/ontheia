@@ -13,7 +13,7 @@ When you hover over a message with the mouse, action icons appear:
 
 ## 3. Search within a chat
 
-The **magnifier icon** above the history reveals a search field. It filters the chat down to the messages the term appears in — everything else is hidden rather than merely dimmed.
+You start it in the composer with the **`/search`** command, see [Composer](/en/webui_navi/12_composer/). The input line then becomes the search field, headed by "Search in chat ✕". The field filters the chat down to the messages the term appears in — everything else is hidden rather than merely dimmed.
 
 Three places are searched, not just the visible text:
 
@@ -21,7 +21,7 @@ Three places are searched, not just the visible text:
 *   **Tool metadata** — the arguments and results of tool calls. This finds a run by the file name it processed, even when that name appears in no answer.
 *   **Files** — title, path and content of the artifacts attached to a message.
 
-Hits are highlighted in the text, and opening a file that was found highlights the term in the artifact preview as well. The **×** in the field clears the search, and the cursor is already in it when the field appears.
+Hits are highlighted in the text, and opening a file that was found highlights the term in the artifact preview as well. **Esc** or the **✕** ends the search. The composer then shows again whatever you had written before the search.
 
 ## 4. Streaming
 AI responses are streamed in real-time. This means you can start reading while the agent is still generating the rest of the text.

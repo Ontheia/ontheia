@@ -13,4 +13,4 @@ Customize the appearance and interaction of Ontheia to your personal preferences
 
 ## 3. Chat Options
 
-- **Technical Details in Chat:** Toggle via the **eye icon** at the top right of the chat window. Shows run events, tool calls, and memory hits directly in the chat history.
+- **Technical Details in Chat:** Toggle with the **`/trace`** command in the composer. Shows run events, tool calls, and memory hits directly in the chat history.

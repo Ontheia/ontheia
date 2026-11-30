@@ -13,6 +13,21 @@ Multi-line textarea for the message. Grows automatically with content.
 - **Button ↑ (Send)** → Submit message
 - **Button ■ (Stop)** → Abort active run (appears during execution)
 
+### Commands with "/"
+
+A **"/"** at the start of the input or after a space opens a command menu above the textarea. Typing on filters it: "/se" leaves only the search.
+
+| Command | Effect |
+| --- | --- |
+| **/search** | Turns the textarea into the field for [searching within the chat](/en/user/chat/04_interactions/). |
+| **/trace** | Shows or hides the [Trace Panel](/en/user/chat/05_trace_panel/). |
+
+- **Keys:** arrow keys choose, **Enter** or **Tab** runs the command, **Esc** closes the menu and keeps the text. Clicking an entry works too.
+- **Within text:** only the "/word" is consumed and removed from the input. The rest of the text stays.
+- **No match:** once no command matches, the menu closes and the text is sent as typed, such as a path like `/home/user/file.txt`. "and/or" or a URL never open the menu.
+- **Empty chat:** as long as a chat has no messages, the menu offers nothing.
+- **During a run** the textarea is locked, and the menu with it.
+
 ---
 
 ## Tool Approval Banner

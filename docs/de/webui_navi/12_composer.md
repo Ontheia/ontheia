@@ -13,6 +13,21 @@ Mehrzeilige Textarea für die Nachricht. Wächst automatisch mit dem Inhalt.
 - **Button ↑ (Senden)** → Nachricht absenden
 - **Button ■ (Stopp)** → Laufenden Run abbrechen (erscheint während einer Ausführung)
 
+### Befehle mit „/"
+
+Ein **„/"** am Anfang der Eingabe oder nach einem Leerzeichen öffnet über der Textarea ein Befehlsmenü. Weiteres Tippen filtert es, „/su" zeigt nur noch die Suche.
+
+| Befehl | Wirkung |
+| --- | --- |
+| **/suche** (auch `/search`) | Macht die Textarea zum Suchfeld für die [Suche im Chat](/de/user/chat/04_interactions/). |
+| **/trace** | Blendet das [Trace-Panel](/de/user/chat/05_trace_panel/) ein oder aus. |
+
+- **Bedienung:** Pfeiltasten wählen, **Enter** oder **Tab** führt aus, **Esc** schließt das Menü und lässt den Text stehen. Ein Klick auf einen Eintrag geht auch.
+- **Mitten im Text:** Ausgeführt wird nur das „/wort", es verschwindet aus der Eingabe. Der übrige Text bleibt stehen.
+- **Kein Treffer:** Passt kein Befehl mehr, schließt sich das Menü, und der Text wird ganz normal gesendet, etwa ein Pfad wie `/home/user/datei.txt`. „und/oder" oder eine URL öffnen das Menü gar nicht.
+- **Leerer Chat:** Solange ein Chat keine Nachrichten hat, bietet das Menü nichts an.
+- **Während eines Laufs** ist die Textarea gesperrt und damit auch das Menü.
+
 ---
 
 ## Tool-Freigabe-Banner

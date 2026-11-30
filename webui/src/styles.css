@@ -488,72 +488,6 @@
   gap: 0.75rem;  
 }
 
-.message-search-row {
-  width: 100%;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.message-search-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: #101827;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 0.65rem;
-  padding: 0.35rem 0.75rem;
-}
-
-.message-search-input {
-  background: transparent;
-  border: none;
-  outline: none;
-  color: #e2e8f0;
-  font-size: 0.9rem;
-  min-width: 12rem;
-}
-
-.message-search-input::placeholder {
-  color: rgba(148, 163, 184, 0.7);
-}
-
-.message-search-controls {
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.35rem 0;
-  margin-top: -1.8rem;
-}
-
-.message-search-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-/* .message-subcopy hides itself until its message bubble is hovered — an
-   affordance that belongs to a message, not to a toolbar. The search row
-   borrows the class for its buttons, which left the magnifier and the clear
-   button sitting at opacity 0: present, clickable, invisible. */
-.message-search-controls .message-subcopy {
-  opacity: 1;
-}
-
-.message-search-inline {
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.message-search-inline-input {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: #101827;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 0.65rem;
-  padding: 0.35rem 0.5rem;
-}
-
 .empty-chat {  
   background: rgba(148, 163, 184, 0.1);
   border-radius: 0.65rem;  
@@ -580,28 +514,6 @@
   color: rgba(148, 163, 184, 0.6);
   font-size: 0.9rem;
   font-style: italic;
-}
-
-.tool-toggle {
-  display: flex;
-  justify-content: center;
-  margin: 0.5rem 0 1rem;
-}
-
-.tool-toggle-btn {
-  font-size: 0.85rem;
-  padding: 0.4rem 0.75rem;
-  border-radius: 9999px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  background: rgba(255, 255, 255, 0.04);
-  color: #e2e8f0;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.tool-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.25);
 }
 
 .message-container {
@@ -5251,34 +5163,6 @@ textarea.app-input {
   gap: 6px;
 }
 
-.tool-toggle-inline {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-  padding-right: 0.5rem;
-  gap: 0.5rem;
-}
-
-.tool-toggle-btn {
-  opacity: 0.7;
-  background: transparent;
-  border: 1px solid transparent;
-  color: #cbd5e1;
-  border-radius: 0.65rem;
-  padding: 0.25rem 0.35rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: opacity 0.15s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.tool-toggle-btn:hover,
-.tool-toggle-btn:focus-visible {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.15);
-}
 
 .memory-block {
   flex-direction: row;
@@ -6499,4 +6383,89 @@ textarea.app-input {
     grid-template-columns: 1fr;
     gap: 0.1rem;
   }
+}
+
+/* ── Composer "/" menu and search mode ───────────────────────────────────── */
+
+.composer-command-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.35rem);
+  z-index: 210;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: #101827;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 0.65rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.composer-command-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  color: #e2e8f0;
+}
+
+.composer-command-item.is-active {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.composer-command-icon {
+  flex-shrink: 0;
+  color: #94a3b8;
+}
+
+.composer-command-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.composer-command-label {
+  font-size: 0.9rem;
+}
+
+.composer-command-description {
+  font-size: 0.78rem;
+  color: rgba(148, 163, 184, 0.85);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-mode-chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  color: #e2e8f0;
+  background: rgba(14, 165, 233, 0.15);
+  border: 1px solid rgba(14, 165, 233, 0.35);
+  border-radius: 9999px;
+}
+
+.composer-mode-chip-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.15rem;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.composer-mode-chip-close:hover,
+.composer-mode-chip-close:focus-visible {
+  background: rgba(255, 255, 255, 0.12);
 }

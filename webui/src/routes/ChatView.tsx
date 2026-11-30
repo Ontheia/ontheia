@@ -99,6 +99,13 @@ import { PanelRightClose, PanelRightOpen, PanelLeftOpen, PanelLeftClose } from '
 import { copyText } from '@/lib/clipboard';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
+import { matchComposerCommands, removeCommandToken } from '@/lib/composer-commands';
+import {
+  ComposerCommandMenu,
+  COMPOSER_COMMAND_MENU_ID,
+  composerCommandOptionId,
+  type ComposerCommand
+} from '@/components/ComposerCommandMenu';
 import { localizeError } from '@/lib/error-utils';
 import { accumulateUsage, usageTotals, usageLastPrompt, formatTokens } from '@/lib/token-usage';
 import type { RunEvent, MemoryHit } from '../types/run-events';
@@ -333,14 +340,15 @@ export function ChatView({
   const [panelSource, setPanelSource] = useState<{ source: ArtifactPanelSource; nonce: number } | null>(null);
   const [cronReloadKey, setCronReloadKey] = useState(0);
   const [motd, setMotd] = useState<string | null>(null);
+  // Search mode of the composer, started from the "/" menu: the textarea then
+  // edits messageSearch instead of the message, which stays untouched.
   const [showSearch, setShowSearch] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Opening the box is the whole intent of the click — typing should not cost
-  // a second one somewhere else on the screen.
-  useEffect(() => {
-    if (showSearch) searchInputRef.current?.focus();
-  }, [showSearch]);
+  const [commandIndex, setCommandIndex] = useState(0);
+  // Caret of the composer; the "/" menu looks at the word right before it.
+  const [composerCaret, setComposerCaret] = useState(0);
+  // The composer text the "/" menu was closed for with Escape; it stays closed
+  // until the text changes.
+  const [commandMenuDismissedFor, setCommandMenuDismissedFor] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [loading, setLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -444,6 +452,9 @@ export function ChatView({
     setShowDetails(false);
     setShowSearch(false);
     setMessageSearch('');
+    // Here and not in the history load below: that one also runs for every
+    // change of the in-chat search and would wipe the draft behind it.
+    setMessage('');
     setConnectionLost(false);
   }, [activeChatId]);
 
@@ -1281,6 +1292,106 @@ export function ChatView({
     return () => cancelAnimationFrame(raf);
   }, [message]);
 
+  // "/" menu of the composer. A command that has nothing to act on (search
+  // or trace in an empty chat) is not offered, so "/" there stays plain text.
+  const composerCommands = useMemo<ComposerCommand[]>(() => {
+    const hasMessages = messages.length > 0;
+    const keywords = (english: string, localized: string) =>
+      Array.from(new Set([localized.toLowerCase(), english]));
+    return [
+      hasMessages && {
+        id: 'search' as const,
+        keywords: keywords('search', t('commandSearchKeyword')),
+        label: t('commandSearchLabel'),
+        description: t('commandSearchDescription'),
+        icon: Search
+      },
+      hasMessages && {
+        id: 'trace' as const,
+        keywords: keywords('trace', t('commandTraceKeyword')),
+        label: showDetails ? t('commandTraceHideLabel') : t('commandTraceShowLabel'),
+        description: t('commandTraceDescription'),
+        icon: showDetails ? EyeOff : Eye
+      }
+    ].filter((command): command is ComposerCommand => Boolean(command));
+  }, [messages.length, showDetails, t]);
+
+  const commandMatches = useMemo(
+    () =>
+      showSearch || message === commandMenuDismissedFor
+        ? null
+        : matchComposerCommands(message, composerCaret, composerCommands),
+    [showSearch, message, composerCaret, commandMenuDismissedFor, composerCommands]
+  );
+  const commandMenuOpen = commandMatches !== null;
+  const activeCommandIndex = commandMatches ? Math.min(commandIndex, commandMatches.matches.length - 1) : 0;
+
+  // Only the "/word" goes; the rest of the message stays as the draft, which
+  // a command such as the search leaves untouched until it ends.
+  const runComposerCommand = (command: ComposerCommand) => {
+    if (!commandMatches) return;
+    const { text, caret } = removeCommandToken(message, commandMatches.token);
+    setMessage(text);
+    setComposerCaret(caret);
+    setCommandIndex(0);
+    setCommandMenuDismissedFor(null);
+    if (command.id === 'search') {
+      setMessageSearch('');
+      setShowSearch(true);
+    } else if (command.id === 'trace') {
+      setShowDetails((prev) => !prev);
+    }
+    requestAnimationFrame(() => {
+      const textarea = composerTextareaRef.current;
+      if (!textarea) return;
+      textarea.focus();
+      if (command.id !== 'search') textarea.setSelectionRange(caret, caret);
+    });
+  };
+
+  const exitComposerSearch = () => {
+    setShowSearch(false);
+    setMessageSearch('');
+    requestAnimationFrame(() => { composerTextareaRef.current?.focus(); });
+  };
+
+  const handleComposerKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    if (commandMatches) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        const count = commandMatches.matches.length;
+        setCommandIndex((activeCommandIndex + step + count) % count);
+        return;
+      }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') {
+        e.preventDefault();
+        runComposerCommand(commandMatches.matches[activeCommandIndex]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCommandMenuDismissedFor(message);
+        return;
+      }
+    }
+    if (showSearch) {
+      // The search is one line; Enter has nothing to send.
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        exitComposerSearch();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer: coarse)').matches) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
   // A dropped connection fails without an HTTP status (the request never got a
   // response); "Streaming failed (Status 4xx/5xx)" means the server answered,
   // and the plain error box is the right surface for that.
@@ -2083,7 +2194,6 @@ export function ChatView({
       setEvents([]);
       setMessages([]);
       setError('');
-      setMessage('');
       setContextTokens(null);
 
       if (!currentChatId) {
@@ -2345,58 +2455,6 @@ export function ChatView({
         </div>
       </div>
       <div className="chat-shell">
-        {(messages.length > 0 || showSearch) && (
-          <div className="message-search-row message-search-controls">
-            {showSearch && (
-              <div className="message-search-inline-input">
-                <Input
-                  ref={searchInputRef}
-                  type="text"
-                  value={messageSearch}
-                  onChange={(e) => setMessageSearch(e.target.value)}
-                  placeholder={t('searchMessages')}
-                  className="message-search-input"
-                />
-                {messageSearch && (
-                  <button
-                    type="button"
-                    className="message-subcopy"
-                    onClick={() => setMessageSearch('')}
-                    aria-label="Suche zurücksetzen"
-                  >
-                    <X width={14} height={14} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            )}
-            <div className="message-search-actions">
-              <button
-                type="button"
-                className="message-subcopy tool-toggle-btn"
-                onClick={() =>
-                  setShowSearch((prev) => {
-                    const next = !prev;
-                    if (!next) {
-                      setMessageSearch('');
-                    }
-                    return next;
-                  })
-                }
-                aria-label={showSearch ? t('hideSearch') : t('showSearch')}
-              >
-                <Search width={14} height={14} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="message-subcopy tool-toggle-btn"
-                onClick={() => setShowDetails((prev) => !prev)}
-                aria-label={showDetails ? t('hideDetails') : t('showDetails')}
-              >
-                {showDetails ? <EyeOff width={14} height={14} aria-hidden="true" /> : <Eye width={14} height={14} aria-hidden="true" />}
-              </button>
-            </div>
-          </div>
-        )}
       {/* chat-stream-debug: Dynamic padding classes are controlled here based on message count and run state */}
       <div className={`chat-stream${messages.length > 0 ? ' has-content' : ''}${loading ? ' is-active-run' : ''}`}>
         <div className="chat-stream-inner">
@@ -2589,7 +2647,30 @@ export function ChatView({
             </div>
           )}
           <div className="composer-input">
+            {showSearch && (
+              <div className="composer-mode-chip">
+                <Search width={14} height={14} aria-hidden="true" />
+                <span>{t('commandSearchActive')}</span>
+                <button
+                  type="button"
+                  className="composer-mode-chip-close"
+                  onClick={exitComposerSearch}
+                  aria-label={t('commandSearchEnd')}
+                >
+                  <X width={14} height={14} aria-hidden="true" />
+                </button>
+              </div>
+            )}
             <div className="composer-textarea">
+              {commandMatches && (
+                <ComposerCommandMenu
+                  commands={commandMatches.matches}
+                  activeIndex={activeCommandIndex}
+                  onSelect={runComposerCommand}
+                  onHover={setCommandIndex}
+                />
+              )}
+              {!showSearch && (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
@@ -2618,12 +2699,15 @@ export function ChatView({
                   {(isProcessing || isRunActive) ? t('stopRun') : t('sendMessage')}
                 </TooltipContent>
               </Tooltip>
+              )}
               <textarea
                 ref={composerTextareaRef}
                 placeholder={
-                  (isProcessing || isRunActive) && composerStatus
-                    ? composerStatus.text
-                    : t('typeMessage')
+                  showSearch
+                    ? t('searchMessages')
+                    : (isProcessing || isRunActive) && composerStatus
+                      ? composerStatus.text
+                      : t('typeMessage')
                 }
                 className={
                   (isProcessing || isRunActive) && composerStatus
@@ -2631,14 +2715,25 @@ export function ChatView({
                     : undefined
                 }
                 rows={2}
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer: coarse)').matches) {
-                    e.preventDefault();
-                    handleSend();
+                value={showSearch ? messageSearch : message}
+                onChange={(event) => {
+                  if (showSearch) {
+                    setMessageSearch(event.target.value);
+                  } else {
+                    setMessage(event.target.value);
+                    setComposerCaret(event.target.selectionStart ?? event.target.value.length);
+                    setCommandIndex(0);
                   }
                 }}
+                onSelect={(event) => {
+                  if (!showSearch) setComposerCaret(event.currentTarget.selectionStart ?? 0);
+                }}
+                onKeyDown={handleComposerKeyDown}
+                aria-controls={commandMenuOpen ? COMPOSER_COMMAND_MENU_ID : undefined}
+                aria-activedescendant={
+                  commandMatches ? composerCommandOptionId(commandMatches.matches[activeCommandIndex].id) : undefined
+                }
+                aria-autocomplete="list"
                 disabled={loading}
               />
               <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
