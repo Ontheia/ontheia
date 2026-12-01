@@ -121,11 +121,6 @@ import { localizeError } from '@/lib/error-utils';
 import { accumulateUsage, usageTotals, usageLastPrompt, formatTokens } from '@/lib/token-usage';
 import type { RunEvent, MemoryHit } from '../types/run-events';
 
-const optimizerChainId: string =
-  import.meta.env.VITE_PROMPT_OPTIMIZER_CHAIN_ID ??
-  import.meta.env.VITE_PROMPT_OPTIMIZER_CHAIN ??
-  '';
-
 type ChatMessage = {
   id: string;
   role: 'user' | 'agent' | 'tool' | 'system';
@@ -559,7 +554,8 @@ export function ChatView({
     preferences,
     setActiveRunForChat,
     activeRunByChatId,
-    refreshChats
+    refreshChats,
+    promptOptimizerChainId: optimizerChainId
   } = useChatSidebar();
   const sidebarChatEntry = useMemo(
     () => (sidebarMessages ?? []).find((entry) => entry.id === activeChatId) ?? null,
@@ -1399,7 +1395,7 @@ export function ChatView({
         icon: showDetails ? EyeOff : Eye
       }
     ].filter((command): command is ComposerCommand => Boolean(command));
-  }, [messages.length, lastAgentMessage, isProcessing, activeChatId, showDetails, t]);
+  }, [messages.length, lastAgentMessage, isProcessing, activeChatId, showDetails, optimizerChainId, t]);
 
   const commandMatches = useMemo(
     () =>
@@ -2361,7 +2357,7 @@ export function ChatView({
     } finally {
       setOptimizing(false);
     }
-  }, [t]);
+  }, [optimizerChainId, t]);
 
   const confirmDeleteTemplate = useCallback(async () => {
     if (!templateToDelete) return;

@@ -71,7 +71,7 @@ The host directory `sources/skills/` is mounted into the container at `/app/host
 | `OPENAI_API_KEY` | Global API key (if not configured via UI). |
 | `ANTHROPIC_API_KEY` | Global API key for Anthropic. |
 | `XAI_API_KEY` | Global API key for xAI (Grok). |
-| `PROMPT_OPTIMIZER_CHAIN_ID` | UUID of the chain used for prompt optimization. |
+| `PROMPT_OPTIMIZER_CHAIN_ID` | UUID of the chain used for prompt optimization. The WebUI gets it from the host and offers `/optimize` only when it is set. |
 | `EMBEDDING_CONFIG_PATH` | Path to the embedding configuration file (`embedding.config.json`). **Optional:** The database configuration (Administration → AI Provider → Embedding tab) takes precedence. This file is only used as a fallback. |
 | `MAX_PROMPT_TOKENS` | Maximum allowed prompt tokens per LLM request. If a response reports a larger prompt, the run is aborted immediately with an error to prevent context explosion loops (e.g. caused by large binary files accidentally loaded into the conversation history). Default: `200000`. |
 
@@ -86,14 +86,15 @@ These variables are used by the `setup.sh` script to create the initial administ
 | `ADMIN_FNAME` | First name of the administrator (for personalization). |
 | `ADMIN_LOCALE` | Default language (`de-DE` or `en-US`). |
 
-## 8. Frontend (WebUI / Vite)
+## 8. Frontend (WebUI)
 
-These variables must be prefixed with `VITE_` to be available in the browser code. **Important:** These values are hardcoded into the WebUI during the build process (`docker build`).
+The WebUI reads its settings when its container starts. The container writes them to `/config.js`, which the browser loads before the application. After a change, restarting the WebUI is enough (`docker compose up -d --force-recreate webui`); no rebuild is needed.
 
 | Variable | Description |
 | :--- | :--- |
-| `VITE_HOST_API_URL` | The URL where the frontend can reach the host service (e.g., `http://192.168.1.10:8080`). |
-| `VITE_PROMPT_OPTIMIZER_CHAIN_ID` | Must be identical to `PROMPT_OPTIMIZER_CHAIN_ID`. |
+| `VITE_HOST_API_URL` | The URL where the browser reaches the host service (e.g., `http://192.168.1.10:8080`). The `VITE_` name is kept so existing `.env` files keep working. |
+
+`VITE_PROMPT_OPTIMIZER_CHAIN_ID` is no longer needed: the WebUI gets the chain from the host (`PROMPT_OPTIMIZER_CHAIN_ID`). If it is still in `.env`, it is ignored.
 
 ## 9. Security & Tenant Separation (RLS)
 

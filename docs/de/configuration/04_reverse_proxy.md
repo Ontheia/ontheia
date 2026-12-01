@@ -152,10 +152,10 @@ VITE_HOST_API_URL=https://meine-domain.de/api
 ALLOWED_ORIGINS=https://meine-domain.de
 ```
 
-Danach die WebUI neu bauen und den Host neu starten. Die Adresse der API wird beim Bauen in die WebUI geschrieben, `ALLOWED_ORIGINS` liest der Host beim Start:
+Danach Host und WebUI neu starten. Beide lesen die Werte beim Start, die WebUI die Adresse der API und der Host `ALLOWED_ORIGINS`:
 
 ```bash
-docker compose up --build -d host webui
+docker compose up -d --force-recreate host webui
 ```
 
 ### Webhook-Trigger

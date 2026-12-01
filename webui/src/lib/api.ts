@@ -25,7 +25,14 @@ import type { PromptTemplate, PromptTemplateScope } from '../types/prompt-templa
 import type { ChainEntry } from '../types/chains';
 import type { AgentDefinition } from '../types/agents';
 
-export const API_BASE = import.meta.env.VITE_HOST_API_URL ?? 'http://localhost:8080';
+// The host address comes from /config.js, which the web UI container writes
+// at start (webui/scripts/docker-entrypoint.sh), so one image serves every
+// installation. Without it (npm run dev, older images) the build-time value
+// applies.
+export const API_BASE =
+  window.__ONTHEIA_CONFIG__?.hostApiUrl?.trim() ||
+  import.meta.env.VITE_HOST_API_URL ||
+  'http://localhost:8080';
 
 type ApiAuthUser = {
   id: string;
@@ -1582,6 +1589,7 @@ export function getUserSettingsApi() {
     promptOptimizer?: PromptOptimizerDefaultsPayload;
     rollingSummary?: RollingSummaryPayload;
     memoryIngest?: UserMemoryIngestPayload;
+    promptOptimizerChainId?: string | null;
     updatedAt?: string;
   }>;
 }

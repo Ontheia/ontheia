@@ -105,9 +105,10 @@ services:
       context: webui
       dockerfile: Dockerfile.webui
       args:
-        VITE_HOST_API_URL: ${VITE_HOST_API_URL:-http://localhost:8080}
-        VITE_PROMPT_OPTIMIZER_CHAIN_ID: ${VITE_PROMPT_OPTIMIZER_CHAIN_ID:-}
         GIT_HASH: ${GIT_HASH:-}
+    environment:
+      # Written to /config.js at container start (webui/scripts/docker-entrypoint.sh).
+      HOST_API_URL: ${VITE_HOST_API_URL:-http://localhost:8080}
     depends_on:
       host:
         condition: service_healthy

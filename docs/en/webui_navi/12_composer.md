@@ -20,7 +20,7 @@ A **"/"** at the start of the input or after a space opens a command menu above 
 | Command | Effect |
 | --- | --- |
 | **/template** | The menu lists the [prompt templates](#prompt-templates-popover) of the selected task or chain, of the agent and the global ones. Typing filters them by title and content. The chosen template is inserted where the "/word" stood. |
-| **/optimize** | Rewrites the prompt in the composer with additional context (prompt optimizer). The text next to the "/word" is replaced; the input is locked meanwhile. Only offered when an optimizer is set up (`VITE_PROMPT_OPTIMIZER_CHAIN_ID`). |
+| **/optimize** | Rewrites the prompt in the composer with additional context (prompt optimizer). The text next to the "/word" is replaced; the input is locked meanwhile. Only offered when an optimizer is set up (`PROMPT_OPTIMIZER_CHAIN_ID`). |
 | **/search** | Turns the textarea into the field for [searching within the chat](/en/user/chat/04_interactions/). |
 | **/copy** | Copies the agent's last answer to the clipboard. |
 | **/rename** | Shows the chat's title, selected, in the textarea. **Enter** saves the new title, **Esc** cancels. |

@@ -368,7 +368,13 @@ export function registerAuthRoutes(server: FastifyInstance, context: RouteContex
     const settings = await withRls(db, auth.session.userId, auth.session.role, async (client) => {
       return loadUserSettings(db, auth.session.userId, client);
     });
-    return { ...settings, updatedAt: new Date().toISOString() };
+    // Read-only, from PROMPT_OPTIMIZER_CHAIN_ID: the web UI offers /optimize only
+    // when it is set. Not part of the stored settings, so PUT never sees it.
+    return {
+      ...settings,
+      promptOptimizerChainId: context.promptOptimizerChainId || null,
+      updatedAt: new Date().toISOString()
+    };
   });
 
   server.put('/user/settings', async (request, reply) => {

@@ -160,6 +160,8 @@ type ChatSidebarContextValue = {
   setAvatar: (data: AvatarData) => void;
   promptOptimizer: PromptOptimizerSettings;
   setPromptOptimizer: (value: PromptOptimizerSettings) => void;
+  /** Chain behind /optimize, from the host (PROMPT_OPTIMIZER_CHAIN_ID); null if none. */
+  promptOptimizerChainId: string | null;
   rollingSummary: RollingSummarySettings;
   setRollingSummary: (value: RollingSummarySettings) => void;
   getChatPreferences: (chatId: string) => ChatPreferences | null;
@@ -394,6 +396,7 @@ export function ChatSidebarProvider({ children }: { children: ReactNode }) {
   const [runtimeSettings, setRuntimeSettings] = useState<RuntimeSettings>(DEFAULT_RUNTIME_SETTINGS);
   const [promptOptimizer, setPromptOptimizerState] =
     useState<PromptOptimizerSettings>(DEFAULT_PROMPT_OPTIMIZER);
+  const [promptOptimizerChainId, setPromptOptimizerChainId] = useState<string | null>(null);
   const [rollingSummary, setRollingSummaryState] =
     useState<RollingSummarySettings>(DEFAULT_ROLLING_SUMMARY);
   const [uiFlags, setUiFlagsState] = useState<UiFlags>(DEFAULT_UI_FLAGS);
@@ -713,6 +716,7 @@ export function ChatSidebarProvider({ children }: { children: ReactNode }) {
       setWarnings([]);
       setMcpStatusesState([]);
       setPromptOptimizerState(DEFAULT_PROMPT_OPTIMIZER);
+      setPromptOptimizerChainId(null);
       setRollingSummaryState(DEFAULT_ROLLING_SUMMARY);
       setIsInitialLoadComplete(false);
       return;
@@ -781,6 +785,7 @@ export function ChatSidebarProvider({ children }: { children: ReactNode }) {
 
         // 3. Process User Settings
         const settings = settingsResponse;
+        setPromptOptimizerChainId(settings.promptOptimizerChainId?.trim() || null);
         if (settings.sidebarLimits) {
           const nextMessages = Math.min(Math.max(settings.sidebarLimits.messages ?? limits.messages, 5), 50);
           const nextStatuses = Math.min(Math.max(settings.sidebarLimits.statuses ?? limits.statuses, 5), 50);
@@ -1126,6 +1131,7 @@ export function ChatSidebarProvider({ children }: { children: ReactNode }) {
       setAvatar,
       promptOptimizer,
       setPromptOptimizer: setPromptOptimizerState,
+      promptOptimizerChainId,
       rollingSummary,
       setRollingSummary,
       getChatPreferences,
@@ -1164,6 +1170,7 @@ export function ChatSidebarProvider({ children }: { children: ReactNode }) {
       configureRuntimeSettings,
       promptOptimizer,
       setPromptOptimizerState,
+      promptOptimizerChainId,
       rollingSummary,
       setRollingSummary,
       uiFlags,

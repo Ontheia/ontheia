@@ -3,5 +3,11 @@
     { "source": "/!(assets)/**", "destination": "/index.html" },
     { "source": "/!(assets)", "destination": "/index.html" }
   ],
+  "headers": [
+    {
+      "source": "config.js",
+      "headers": [{ "key": "Cache-Control", "value": "no-store" }]
+    }
+  ],
   "directoryListing": false
 }

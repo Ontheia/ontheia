@@ -28,12 +28,12 @@ declare global {
     __pendingToolApprovals?: ToolApprovalQueueEntry[];
     __memoryHits?: SidebarMemoryHit[];
     __chainConsole?: string[];
+    __ONTHEIA_CONFIG__?: { hostApiUrl?: string };
   }
 }
 
 interface ImportMetaEnv {
-  readonly VITE_PROMPT_OPTIMIZER_CHAIN_ID?: string;
-  readonly VITE_PROMPT_OPTIMIZER_CHAIN?: string;
+  readonly VITE_HOST_API_URL?: string;
   [key: string]: string | undefined;
 }
 

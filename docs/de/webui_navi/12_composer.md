@@ -20,7 +20,7 @@ Ein **„/"** am Anfang der Eingabe oder nach einem Leerzeichen öffnet über de
 | Befehl | Wirkung |
 | --- | --- |
 | **/vorlage** (auch `/template`) | Das Menü zeigt die [Prompt-Vorlagen](#prompt-vorlagen-popover) zum gewählten Task bzw. zur Chain, zum Agenten und die globalen. Tippen filtert nach Titel und Inhalt. Die gewählte Vorlage wird dort eingefügt, wo das „/wort" stand. |
-| **/optimieren** (auch `/optimize`) | Schreibt den Prompt im Composer mit zusätzlichem Kontext um (Prompt-Optimierer). Der Text neben dem „/wort" wird ersetzt; währenddessen ist die Eingabe gesperrt. Erscheint nur, wenn ein Optimierer eingerichtet ist (`VITE_PROMPT_OPTIMIZER_CHAIN_ID`). |
+| **/optimieren** (auch `/optimize`) | Schreibt den Prompt im Composer mit zusätzlichem Kontext um (Prompt-Optimierer). Der Text neben dem „/wort" wird ersetzt; währenddessen ist die Eingabe gesperrt. Erscheint nur, wenn ein Optimierer eingerichtet ist (`PROMPT_OPTIMIZER_CHAIN_ID`). |
 | **/suche** (auch `/search`) | Macht die Textarea zum Suchfeld für die [Suche im Chat](/de/user/chat/04_interactions/). |
 | **/kopieren** (auch `/copy`) | Kopiert die letzte Antwort des Agenten in die Zwischenablage. |
 | **/umbenennen** (auch `/rename`) | Zeigt den Titel des Chats markiert in der Textarea. **Enter** speichert den neuen Titel, **Esc** bricht ab. |
