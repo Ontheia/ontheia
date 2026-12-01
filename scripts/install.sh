@@ -115,6 +115,17 @@ if [ "$INSTALL_BUILD" = false ] && [ -d .git ] && command -v git &>/dev/null; th
     fi
 fi
 
+# Image tag for this checkout: the release tag it stands on (v0.11.0-rc.1 →
+# 0.11.0-rc.1), otherwise the VERSION file (tarball installs, --build).
+image_version() {
+    local tag
+    if tag=$(git describe --tags --exact-match HEAD 2>/dev/null); then
+        echo "${tag#v}"
+    else
+        tr -d '[:space:]' < VERSION
+    fi
+}
+
 # ─── Utility: set a variable in .env (replace or append) ─────────────────────
 set_env() {
     if grep -q "^$1=" .env 2>/dev/null; then
@@ -753,7 +764,7 @@ fi
 # ONTHEIA_VERSION selects the image tag matching this checkout. With --build,
 # docker-compose.build.yml is added via COMPOSE_FILE so that later `docker
 # compose` calls and scripts/update.sh keep building locally.
-set_env ONTHEIA_VERSION "$(tr -d '[:space:]' < VERSION)"
+set_env ONTHEIA_VERSION "$(image_version)"
 if [ "$INSTALL_BUILD" = true ]; then
     BUILD_COMPOSE_FILE="docker-compose.yml:docker-compose.build.yml"
     [ -f docker-compose.override.yml ] && BUILD_COMPOSE_FILE="${BUILD_COMPOSE_FILE}:docker-compose.override.yml"

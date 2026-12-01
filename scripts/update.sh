@@ -202,6 +202,17 @@ require_clean_checkout() {
     fi
 }
 
+# Image tag for this checkout: the release tag it stands on (v0.11.0-rc.1 →
+# 0.11.0-rc.1), otherwise the VERSION file (tarball installs, --build).
+image_version() {
+    local tag
+    if tag=$(git describe --tags --exact-match HEAD 2>/dev/null); then
+        echo "${tag#v}"
+    else
+        tr -d '[:space:]' < VERSION
+    fi
+}
+
 switch_to_release() {
     echo "$MSG_SWITCHING $1..."
     git fetch --quiet --tags origin
@@ -363,7 +374,7 @@ fi
 
 move_ports_to_env
 if [ -f .env ]; then
-    set_env ONTHEIA_VERSION "$NEW_VERSION"
+    set_env ONTHEIA_VERSION "$(image_version)"
 fi
 
 # ─── Images ──────────────────────────────────────────────────────────────────
