@@ -51,7 +51,7 @@ The hooks run Prettier (formatting), gitleaks (secret scanning), and basic file 
 ```bash
 cd host
 npm install
-npm run dev        # starts ts-node-dev with hot reload
+npm run dev        # starts tsx with hot reload
 npm run lint       # ESLint
 npm run test       # build + run Node test runner
 ```
