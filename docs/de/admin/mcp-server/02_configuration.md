@@ -24,6 +24,15 @@ Der Server wird als Subprozess auf dem Host gestartet. Die Kommunikation erfolgt
 >
 > Anschließend muss der Image-Name in `config/allowlist.images` oder `config/allowlist.images.local` eingetragen sein.
 
+> **Umgebungsvariablen bei `docker`:** Was unter `env` steht, gilt für den `docker`-Befehl auf dem Host, nicht für den Container. In den Container gelangt eine Variable nur, wenn sie in `args` vor dem Image-Namen mit `-e NAME` durchgereicht wird. Der Wert kommt dann aus `env`:
+>
+> ```json
+> "args": ["run", "--rm", "-i", "--read-only", "-e", "API_KEY", "-e", "HOME", "mein-mcp-server:latest"],
+> "env": { "API_KEY": "secret:API_KEY", "HOME": "/tmp" }
+> ```
+>
+> Fehlt das `-e`, startet der Server ohne die Variable. Bei `--read-only` zeigt sich das oft als `Read-only file system`, weil ein Programm dann in sein Standardverzeichnis schreiben will statt in das per `env` vorgesehene.
+
 ### Remote (SSE/HTTP)
 Die Verbindung erfolgt zu einem bereits laufenden Server über HTTP (Server-Sent Events).
 - **Vorteil:** Der Server kann auf einer anderen Maschine oder in einer anderen Cloud laufen.
