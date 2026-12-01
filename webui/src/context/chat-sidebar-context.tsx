@@ -29,7 +29,7 @@ import {
   useState,
   type ReactNode
 } from 'react';
-import { useTranslation } from 'react-i18next';
+import { getI18n } from 'react-i18next';
 
 import { listChats, listRecentRuns, getUserSettingsApi, listProcesses, listAgents, updateChat, API_BASE, getStoredToken } from '../lib/api';
 import { useAuth } from './auth-context';
@@ -343,7 +343,12 @@ function mapAdminAgentsToDefinitions(input: unknown, fallback: AgentDefinition[]
 }
 
 export function ChatSidebarProvider({ children }: { children: ReactNode }) {
-  const { i18n } = useTranslation();
+  // The instance itself, not the i18n of useTranslation: since react-i18next
+  // 18 that is a new object on every language change, which re-ran the effects
+  // below — the one applying the saved language switched a language just
+  // picked in the settings back before it was saved, and the event stream
+  // reconnected on every switch. Nothing here renders translated text.
+  const i18n = getI18n();
   const [activeChatId, setActiveChatId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessagePreview[]>([]);
   const [runStatuses, setRunStatuses] = useState<RunStatusEntry[]>([]);
