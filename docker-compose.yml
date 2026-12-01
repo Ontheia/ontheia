@@ -115,8 +115,6 @@ services:
       - "5173:5173"
     networks:
       - ontheia-net
-    volumes:
-      - ontheia-webui-node-modules:/app/node_modules
     healthcheck:
       test:
         - CMD-SHELL
@@ -135,7 +133,6 @@ volumes:
   ontheia-host-bun-cache:
   ontheia-host-logs:
   ontheia-host-backup:
-  ontheia-webui-node-modules:
 
 networks:
   ontheia-net:

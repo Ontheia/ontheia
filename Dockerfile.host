@@ -3,11 +3,12 @@ FROM node:26-bookworm AS base
 RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl gnupg git build-essential && \
     install -m 0755 -d /etc/apt/keyrings && \
+    ARCH="$(dpkg --print-architecture)" && \
     curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor -o /etc/apt/keyrings/postgresql.gpg && \
-    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/postgresql.gpg] http://apt.postgresql.org/pub/repos/apt/ bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
+    echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/postgresql.gpg] http://apt.postgresql.org/pub/repos/apt/ bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list && \
     curl -fsSL https://download.docker.com/linux/debian/gpg | gpg --dearmor -o /etc/apt/keyrings/docker.gpg && \
     chmod a+r /etc/apt/keyrings/docker.gpg && \
-    echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list && \
+    echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list && \
     apt-get update && \
     apt-get install -y --no-install-recommends docker-ce-cli postgresql-client-16 && \
     # Puppeteer/Chrome dependencies — needed for markdown2pdf-mcp running as npx subprocess.
@@ -29,9 +30,10 @@ RUN uv python install 3.13
 # runtime into the volume-mounted caches (/root/.cache/uv, /root/.cache/npx) —
 # pre-warm with scripts/warmup-mcp.sh, see docs/{de,en}/admin/mcp-server/01_basics.md.
 ENV PATH="/root/.local/bin:/root/.cargo/bin:${PATH}"
-# Source NVM from mounted host path so CLI tools (claude, gemini) are found in login shells
-RUN echo 'export NVM_DIR="/home/rock/.nvm"' >> /root/.profile && \
-    echo '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"' >> /root/.profile
+# Source NVM from the mounted host path so CLI tools (claude, gemini) are found in
+# login shells. NVM_DIR comes from .env at runtime (docker-compose.yml mounts the
+# same path); without it, nothing is sourced.
+RUN echo 'if [ -n "$NVM_DIR" ] && [ -s "$NVM_DIR/nvm.sh" ]; then . "$NVM_DIR/nvm.sh"; fi' >> /root/.profile
 # Claude Code CLI wrapper — resolves latest version from host-mounted share dir (/opt/claude-share)
 RUN printf '#!/bin/sh\n_v=$(ls /opt/claude-share/versions 2>/dev/null | sort -rV | head -1)\n[ -z "$_v" ] && { echo "claude: not available (CLAUDE_SHARE_DIR not mounted)" >&2; exit 127; }\nexec "/opt/claude-share/versions/$_v" "$@"\n' \
     > /usr/local/bin/claude && chmod +x /usr/local/bin/claude

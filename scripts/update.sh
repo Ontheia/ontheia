@@ -8,6 +8,20 @@ trap 'stty echo 2>/dev/null' EXIT INT TERM
 # make the running interpreter continue reading a newer version mid-execution.
 ontheia_update_main() {
 
+# ─── Phases ──────────────────────────────────────────────────────────────────
+# Phase 1 (checks, backup, `git pull`) runs in the script that is installed.
+# Phase 2 (env migration, build, migrations, start) runs in the script that
+# `git pull` just fetched: phase 1 hands over with
+#   bash scripts/update.sh --after-pull <old version> <language>
+# so a release can change how it is installed (e.g. pulling images instead of
+# building them) and the change already applies to the update that brings it.
+AFTER_PULL=false
+if [ "$1" = "--after-pull" ]; then
+    AFTER_PULL=true
+    CURRENT_VERSION="$2"
+    LANG_CHOICE="${3:-1}"
+fi
+
 # ─── Colors ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -15,6 +29,8 @@ YELLOW='\033[0;33m'
 BLUE='\033[1;34m'
 BOLD='\033[1m'
 NC='\033[0m'
+
+if [ "$AFTER_PULL" = false ]; then
 
 # ─── Banner ───────────────────────────────────────────────────────────────────
 [ -n "$TERM" ] && clear || echo ""
@@ -37,6 +53,8 @@ echo "2) Deutsch"
 echo -n "Selection / Auswahl [1]: "
 read LANG_CHOICE
 LANG_CHOICE=${LANG_CHOICE:-1}
+
+fi
 
 if [ "$LANG_CHOICE" = "2" ]; then
     MSG_CHECK="Prüfe Voraussetzungen..."
@@ -99,6 +117,8 @@ else
     MSG_ENV_ADDED="✓ New environment variable added to .env:"
     MSG_SKILLS="Registering bundled skills..."
 fi
+
+if [ "$AFTER_PULL" = false ]; then
 
 # ─── Prerequisites ────────────────────────────────────────────────────────────
 echo "$MSG_CHECK"
@@ -205,6 +225,15 @@ echo ""
 echo "$MSG_PULLING"
 git pull --quiet
 
+# Hand phase 2 to the version just pulled (see "Phases" above). The marker
+# check keeps this working if the pulled script predates the handover.
+if grep -q 'ONTHEIA_UPDATE_AFTER_PULL' scripts/update.sh; then
+    exec bash scripts/update.sh --after-pull "$CURRENT_VERSION" "$LANG_CHOICE"
+fi
+
+fi
+# ONTHEIA_UPDATE_AFTER_PULL — phase 2 starts here.
+
 NEW_VERSION=$(cat VERSION | tr -d '[:space:]')
 
 # ─── Env migration ────────────────────────────────────────────────────────────
@@ -296,12 +325,10 @@ echo -e "  ${BOLD}$(pwd)/backups/${NC}"
 echo -e "${GREEN}${BOLD}====================================================${NC}"
 
 # ─── Breaking changes ─────────────────────────────────────────────────────────
-# Nothing here, and nothing belongs here. The whole body of this script lives in
-# a function so that bash parses it before `git pull` replaces the file — which
-# means the version that RUNS is always the one already installed. A notice
-# added for release N is therefore executed by release N-1's script, where it
-# does not exist. Release notes and the documentation reach the reader; this
-# spot cannot.
+# Since 0.10.2, phase 2 runs in the newly pulled script, so a step added here
+# for release N does run when updating to N. Phase 1 still runs in the
+# installed version: changes before the handover take effect one update later.
+# Updates from 0.10.1 or older run their own phase 2 without handover.
 }
 
 ontheia_update_main "$@"

@@ -1,10 +1,9 @@
-# TODO: finalisieren – Platzhalter für WebUI (Vite Dev/Build)
 ARG VITE_HOST_API_URL=http://localhost:8080
 ARG VITE_PROMPT_OPTIMIZER_CHAIN_ID
 FROM node:26-alpine AS deps
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 
 FROM deps AS build
 ARG VITE_HOST_API_URL
@@ -24,6 +23,6 @@ COPY --from=build /app/dist ./dist
 # the previous build's chunk names fails loudly (and reloads, see
 # src/lib/stale-build.ts) rather than parsing HTML as JavaScript.
 COPY serve.json ./serve.json
-RUN npm install -g serve
+RUN npm install -g serve@14.2.8
 EXPOSE 5173
 CMD ["serve", "dist", "-c", "../serve.json", "-l", "5173"]
