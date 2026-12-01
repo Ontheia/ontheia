@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  # release-images.yml runs these checks before it builds an image.
+  workflow_call:
 
 # A new commit on a branch supersedes the run it replaces, so we don't keep
 # stale jobs for a ref that has moved on.

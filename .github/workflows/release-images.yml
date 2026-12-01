@@ -1,0 +1,189 @@
+name: Release images
+
+# Builds ghcr.io/ontheia/ontheia-host and ontheia-webui for a release tag,
+# for linux/amd64 and linux/arm64, each natively on its own runner (the host
+# image would take far too long under QEMU), then joins them into one
+# multi-arch manifest and attests its provenance.
+#
+# Release flow: push the tag, wait for this workflow to pass, only then run
+# `gh release create`. The installer and update.sh follow GitHub's "latest
+# release", so a version becomes visible to them only once its images exist.
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build, e.g. v0.11.0'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-images-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/ontheia/ontheia
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  # Same lint, build and tests as on every push. On a manual run they check
+  # the branch the run was started from, the images still come from the tag.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
+    needs: checks
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [host, webui]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+          - image: host
+            context: .
+            dockerfile: Dockerfile.host
+          - image: webui
+            context: webui
+            dockerfile: webui/Dockerfile.webui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Short commit
+        id: commit
+        run: echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Image labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}
+          # Only for the version label; the tags are set in the merge job.
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.RELEASE_TAG }}
+          labels: |
+            org.opencontainers.image.title=ontheia-${{ matrix.image }}
+            org.opencontainers.image.licenses=AGPL-3.0-or-later
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Pushed by digest only; the merge job puts the tags on the manifest.
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/${{ matrix.arch }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            GIT_HASH=${{ steps.commit.outputs.short }}
+          outputs: type=image,name=${{ env.IMAGE_PREFIX }}-${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+          provenance: false
+
+      - name: Export digest
+        run: |
+          mkdir -p "${{ runner.temp }}/digests"
+          digest="${{ steps.build.outputs.digest }}"
+          touch "${{ runner.temp }}/digests/${digest#sha256:}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.image }}-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Publish ${{ matrix.image }}
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        image: [host, webui]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ matrix.image }}-*
+          merge-multiple: true
+
+      # X.Y.Z always; X.Y and latest only for stable releases, not for
+      # pre-releases such as v0.11.0-rc.1.
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}
+          flavor: latest=auto
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.RELEASE_TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.RELEASE_TAG }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The index annotations let GHCR link the package to this repository
+      # and show its description; per-platform labels alone do not.
+      - name: Create manifest
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          image="${{ env.IMAGE_PREFIX }}-${{ matrix.image }}"
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            --annotation "index:org.opencontainers.image.source=https://github.com/${{ github.repository }}" \
+            --annotation "index:org.opencontainers.image.description=Ontheia ${{ matrix.image }} — self-hosted AI agent platform" \
+            --annotation "index:org.opencontainers.image.licenses=AGPL-3.0-or-later" \
+            --annotation "index:org.opencontainers.image.version=${{ steps.meta.outputs.version }}" \
+            $(printf "${image}@sha256:%s " *)
+
+      - name: Inspect
+        id: inspect
+        run: |
+          image="${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ steps.meta.outputs.version }}"
+          docker buildx imagetools inspect "$image"
+          echo "digest=$(docker buildx imagetools inspect "$image" --format '{{json .Manifest}}' | jq -r .digest)" >> "$GITHUB_OUTPUT"
+          platforms=$(docker buildx imagetools inspect "$image" --format '{{json .Manifest}}' | jq -r '[.manifests[].platform | "\(.os)/\(.architecture)"] | sort | join(",")')
+          echo "platforms: $platforms"
+          [ "$platforms" = "linux/amd64,linux/arm64" ] || { echo "::error::expected linux/amd64 and linux/arm64, got $platforms"; exit 1; }
+
+      - name: Attest provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}
+          subject-digest: ${{ steps.inspect.outputs.digest }}
+          push-to-registry: true
