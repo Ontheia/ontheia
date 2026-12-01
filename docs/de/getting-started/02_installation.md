@@ -26,7 +26,7 @@ Mindestens ein API-Key eines KI-Anbieters ist erforderlich (z. B. Anthropic, Ope
 
 ## Schnellstart (empfohlen)
 
-Das Installationsskript übernimmt `.env`-Erstellung, Secret-Generierung, Docker-Builds, Datenbank-Migrationen und die Einrichtung des ersten Admin-Accounts. Ein Befehl — lädt Ontheia nach `~/ontheia` und startet den interaktiven Installer:
+Das Installationsskript übernimmt `.env`-Erstellung, Secret-Generierung, das Laden der fertigen Images, Datenbank-Migrationen und die Einrichtung des ersten Admin-Accounts. Ein Befehl — lädt Ontheia nach `~/ontheia` und startet den interaktiven Installer:
 
 ```bash
 curl -fsSL https://get.ontheia.ai | bash
@@ -40,13 +40,24 @@ cd ontheia
 bash scripts/install.sh
 ```
 
+Der Installer wechselt den Checkout auf das neueste Release und lädt dessen Images von der GitHub Container Registry (`ghcr.io/ontheia/…`, für `amd64` und `arm64`).
+
+**Lokal bauen statt laden:** mit `--build`, etwa für Entwicklung, Forks oder Rechner ohne Zugriff auf `ghcr.io`. Der Installer bleibt dann auf dem vorhandenen Checkout und trägt `COMPOSE_FILE` mit `docker-compose.build.yml` in die `.env` ein, sodass auch spätere Updates lokal bauen:
+
+```bash
+bash scripts/install.sh --build
+curl -fsSL https://get.ontheia.ai | bash -s -- --build
+```
+
 ## Manuelle Installation
 
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
+git checkout v0.11.0    # neuestes Release, siehe https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
-# .env bearbeiten — FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL setzen
+# .env bearbeiten — FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL setzen,
+# ONTHEIA_VERSION=0.11.0
 docker compose up -d
 ```
 

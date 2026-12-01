@@ -67,7 +67,8 @@ RUN npm run build
 FROM base AS prod
 WORKDIR /app/host
 ENV NODE_ENV=production
-ENV TZ=Europe/Berlin
+# Default only: the host sets TZ from APP_TIMEZONE (.env) when it starts.
+ENV TZ=UTC
 COPY host/package.json host/package-lock.json ./
 RUN npm ci --omit=dev
 COPY contracts ../contracts

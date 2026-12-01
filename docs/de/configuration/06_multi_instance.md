@@ -43,11 +43,12 @@ Jede Instanz läuft in einem eigenen Docker-Compose-Stack mit eigener Datenbank,
    bash scripts/install.sh
    ```
 
-3. In der `.env` die Ports anpassen, damit sich die Instanzen nicht überschneiden:
+3. Bei der Installation eigene Ports wählen, damit sich die Instanzen nicht überschneiden. Der Installer fragt danach und schreibt sie in die `.env`:
    ```bash
-   HOST_PORT=8081
-   WEBUI_PORT=5174
+   ONTHEIA_API_PORT=8081
+   ONTHEIA_WEB_PORT=5174
    ```
+   Werden sie später geändert, `VITE_HOST_API_URL` und `ALLOWED_ORIGINS` anpassen und die Dienste mit `docker compose up -d` neu starten.
 
 4. Reverse Proxy einrichten, damit jede Instanz unter ihrer eigenen Domain erreichbar ist → siehe [Reverse Proxy](/de/configuration/04_reverse_proxy/).
 

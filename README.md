@@ -133,7 +133,7 @@ At least one AI provider API key is required to chat (e.g. Anthropic, OpenAI, or
 curl -fsSL https://get.ontheia.ai | bash
 ```
 
-This downloads Ontheia to `~/ontheia` and runs the installer, which handles `.env` creation, secret generation, Docker builds, database migrations, and bootstraps the first admin account.
+This downloads Ontheia to `~/ontheia` and runs the installer, which handles `.env` creation, secret generation, pulling the prebuilt images of the latest release, database migrations, and bootstraps the first admin account. Add `--build` to build the images locally instead.
 
 Prefer to inspect the script first? Clone and run it from the repository:
 
@@ -148,7 +148,8 @@ bash scripts/install.sh
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
-cp .env.example .env    # Edit .env — set FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL
+git checkout v0.11.0    # latest release
+cp .env.example .env    # Edit .env — set FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL, ONTHEIA_VERSION=0.11.0
 docker compose up -d
 ```
 
@@ -160,7 +161,7 @@ Full installation guide: [docs.ontheia.ai/en/getting-started/02_installation](ht
 
 **Update:**
 
-`scripts/update.sh` pulls the latest version, rebuilds the containers, applies database migrations, and brings the stack back up — in one step. Your data, configuration, and `.env` stay untouched:
+`scripts/update.sh` switches to the latest release, pulls its images, applies database migrations, and brings the stack back up — in one step. Your data, configuration, and `.env` stay untouched:
 
 ```bash
 bash scripts/update.sh

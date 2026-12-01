@@ -43,11 +43,12 @@ Each instance runs in its own Docker Compose stack with its own database, its ow
    bash scripts/install.sh
    ```
 
-3. Adjust the ports in `.env` to avoid conflicts between instances:
+3. Choose your own ports during installation to avoid conflicts between instances. The installer asks for them and writes them to `.env`:
    ```bash
-   HOST_PORT=8081
-   WEBUI_PORT=5174
+   ONTHEIA_API_PORT=8081
+   ONTHEIA_WEB_PORT=5174
    ```
+   If you change them later, adjust `VITE_HOST_API_URL` and `ALLOWED_ORIGINS` and restart the services with `docker compose up -d`.
 
 4. Set up a reverse proxy so each instance is reachable under its own domain → see [Reverse Proxy](/en/configuration/04_reverse_proxy/).
 

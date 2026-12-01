@@ -26,7 +26,7 @@ At least one AI provider API key is required (e.g. Anthropic, OpenAI, or a local
 
 ## Quick Start (recommended)
 
-The install script handles `.env` creation, secret generation, Docker builds, database migrations, and bootstraps the first admin account. One command — it downloads Ontheia to `~/ontheia` and starts the interactive installer:
+The install script handles `.env` creation, secret generation, pulling the prebuilt images, database migrations, and bootstraps the first admin account. One command — it downloads Ontheia to `~/ontheia` and starts the interactive installer:
 
 ```bash
 curl -fsSL https://get.ontheia.ai | bash
@@ -40,13 +40,24 @@ cd ontheia
 bash scripts/install.sh
 ```
 
+The installer switches the checkout to the latest release and pulls its images from the GitHub Container Registry (`ghcr.io/ontheia/…`, for `amd64` and `arm64`).
+
+**Build locally instead of pulling:** with `--build`, e.g. for development, forks or machines without access to `ghcr.io`. The installer then stays on the existing checkout and adds `COMPOSE_FILE` with `docker-compose.build.yml` to `.env`, so later updates build locally too:
+
+```bash
+bash scripts/install.sh --build
+curl -fsSL https://get.ontheia.ai | bash -s -- --build
+```
+
 ## Manual Setup
 
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
+git checkout v0.11.0    # latest release, see https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
-# Edit .env — set FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL
+# Edit .env — set FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL,
+# ONTHEIA_VERSION=0.11.0
 docker compose up -d
 ```
 

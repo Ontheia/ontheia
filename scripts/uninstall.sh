@@ -11,7 +11,7 @@
 #   --yes        Non-interactive: no confirmation prompt, language taken from
 #                $LANG. Meant for scripting.
 #   --keep-data  Pause instead of uninstall: stop and remove containers and
-#                the built images, but keep the volumes (database) and the
+#                the locally built images, but keep the volumes (database) and the
 #                install directory (.env with API keys, sources/). A later
 #                re-run of install.sh picks up where this left off.
 #   INSTALL_DIR  Install directory. Defaults to ~/ontheia.
@@ -93,7 +93,7 @@ if [ "$LANG_CHOICE" = "2" ]; then
     MSG_FOUND_IN="Gefunden in:"
     MSG_DB_WARNING="Die Datenbank (Benutzer, Chats, Memory-Vektoren) wird GELÖSCHT."
     MSG_DATA_WARNING="Alle Daten unter sources/ (Rezepte, Dokumente, eigene Skills) und .env (inkl. API-Keys) werden GELÖSCHT."
-    MSG_KEEP_NOTE="Volumes (Datenbank), das Installationsverzeichnis (.env, sources/) und die Basis-Images bleiben erhalten."
+    MSG_KEEP_NOTE="Volumes (Datenbank), das Installationsverzeichnis (.env, sources/) und die geladenen Images bleiben erhalten."
     MSG_UNTOUCHED="Nicht angefasst: ~/.claude, ~/.gemini und das NVM-Verzeichnis (Ontheia mounted sie nur)."
     MSG_BACKUP_HINT="Für ein Backup vorab:  tar czf ~/ontheia-backup.tgz -C ~ ontheia"
     MSG_CONFIRM="Wirklich deinstallieren? Dies kann nicht rückgängig gemacht werden [j/N]: "
@@ -118,7 +118,7 @@ else
     MSG_FOUND_IN="Found at:"
     MSG_DB_WARNING="The database (users, chats, memory vectors) will be DELETED."
     MSG_DATA_WARNING="All data under sources/ (recipes, documents, your own skills) and .env (including API keys) will be DELETED."
-    MSG_KEEP_NOTE="Volumes (database), the install directory (.env, sources/) and the base images are kept."
+    MSG_KEEP_NOTE="Volumes (database), the install directory (.env, sources/) and the pulled images are kept."
     MSG_UNTOUCHED="Never touched: ~/.claude, ~/.gemini and the NVM directory (Ontheia merely mounts them)."
     MSG_BACKUP_HINT="For a backup first:  tar czf ~/ontheia-backup.tgz -C ~ ontheia"
     MSG_CONFIRM="Really uninstall? This cannot be undone [y/N]: "
@@ -221,16 +221,18 @@ else
     docker network rm "${PROJECT_NAME}_ontheia-net" 2>/dev/null || true
 fi
 
-# Images: the built ones always (rebuild is cheap); the pulled base images
-# (postgres+pgvector, flyway) only on a full uninstall — a later --keep-data
-# restart does not have to re-download them.
+# Images: the locally built ones always (rebuild is cheap); the pulled ones
+# (Ontheia from ghcr.io, postgres+pgvector, flyway) only on a full uninstall —
+# a later --keep-data restart does not have to re-download them.
+# ontheia-host/-webui without tag are the names of builds before 0.11.
 echo "$MSG_REMOVING_IMAGES"
-for image in ontheia-host ontheia-webui; do
+for image in ontheia-host ontheia-webui ontheia-host:local ontheia-webui:local; do
     docker image inspect "$image" &>/dev/null && docker image rm "$image" 2>/dev/null || true
 done
 if [ "$KEEP_DATA" != true ]; then
     # flyway:10-alpine is the image of installs from before the switch to 13.
-    for image in pgvector/pgvector:pg16 flyway/flyway:13-alpine flyway/flyway:10-alpine; do
+    for image in pgvector/pgvector:pg16 flyway/flyway:13-alpine flyway/flyway:10-alpine \
+        $(docker image ls --format '{{.Repository}}:{{.Tag}}' 2>/dev/null | grep -E '^ghcr\.io/ontheia/ontheia-(host|webui):'); do
         docker image inspect "$image" &>/dev/null && docker image rm "$image" 2>/dev/null || true
     done
 fi

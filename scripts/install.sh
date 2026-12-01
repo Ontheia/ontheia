@@ -10,6 +10,35 @@ if [[ "$0" == *"install.sh" ]]; then
     cd "$(dirname "$0")/.."
 fi
 
+# ─── Options ─────────────────────────────────────────────────────────────────
+# --build  build host and web UI from this checkout (docker-compose.build.yml)
+#          instead of pulling the prebuilt images, and stay on the checkout
+#          instead of switching to the latest release.
+#          Piped: curl -fsSL https://get.ontheia.ai | bash -s -- --build
+INSTALL_BUILD=false
+for arg in "$@"; do
+    [ "$arg" = "--build" ] && INSTALL_BUILD=true
+done
+
+ONTHEIA_REPO="Ontheia/ontheia"
+
+# Latest published release (e.g. v0.11.0). A release is created only after its
+# images are built, so this never names a version without images; the highest
+# tag could, while the image workflow is still running. Falls back to the
+# highest stable tag if the GitHub API is unreachable.
+resolve_release_tag() {
+    local tag
+    # ONTHEIA_RELEASE_TAG pins a release (e.g. v0.11.0) instead of the latest.
+    if [ -n "$ONTHEIA_RELEASE_TAG" ]; then echo "$ONTHEIA_RELEASE_TAG"; return; fi
+    tag=$(curl -fsSL --connect-timeout 10 "https://api.github.com/repos/${ONTHEIA_REPO}/releases/latest" 2>/dev/null \
+        | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+    if [ -z "$tag" ] && command -v git &>/dev/null; then
+        tag=$(git ls-remote --tags --refs "https://github.com/${ONTHEIA_REPO}.git" 'v*' 2>/dev/null \
+            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+    fi
+    echo "$tag"
+}
+
 # ─── Colors ──────────────────────────────────────────────────────────────────
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -49,15 +78,51 @@ if [ ! -f ".env.example" ]; then
     fi
     echo -e "${BLUE}Downloading Ontheia to ${INSTALL_DIR}...${NC}"
     if command -v git &>/dev/null; then
-        git clone https://github.com/Ontheia/ontheia.git "$INSTALL_DIR"
+        # The installer below switches the clone to the latest release.
+        git clone https://github.com/${ONTHEIA_REPO}.git "$INSTALL_DIR"
     else
+        RELEASE_TAG=$(resolve_release_tag)
+        if [ -z "$RELEASE_TAG" ]; then
+            echo -e "${RED}Could not determine the latest release (GitHub unreachable?).${NC}"
+            exit 1
+        fi
         mkdir -p "$INSTALL_DIR"
-        curl -fsSL https://github.com/Ontheia/ontheia/archive/refs/heads/main.tar.gz \
+        curl -fsSL "https://github.com/${ONTHEIA_REPO}/archive/refs/tags/${RELEASE_TAG}.tar.gz" \
             | tar -xz --strip-components=1 -C "$INSTALL_DIR"
     fi
     cd "$INSTALL_DIR"
     exec bash scripts/install.sh "$@"
 fi
+
+# ─── Switch to the latest release ────────────────────────────────────────────
+# The prebuilt images match a release, and so must the checkout: migrations,
+# docker-compose.yml and configuration come from it. A fresh clone stands on
+# main; switch it to the latest release tag and restart from that version's
+# installer. Skipped with --build, without git, or with local changes.
+if [ "$INSTALL_BUILD" = false ] && [ -d .git ] && command -v git &>/dev/null; then
+    RELEASE_TAG=$(resolve_release_tag)
+    CURRENT_TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
+    if [ -n "$RELEASE_TAG" ] && [ "$CURRENT_TAG" != "$RELEASE_TAG" ]; then
+        if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+            echo -e "${YELLOW}Local changes in this checkout — staying on it instead of switching to ${RELEASE_TAG}.${NC}"
+            echo -e "${YELLOW}Lokale Änderungen im Checkout — bleibe darauf, statt zu ${RELEASE_TAG} zu wechseln.${NC}"
+        else
+            echo -e "${BLUE}Switching to release ${RELEASE_TAG}...${NC}"
+            git fetch --quiet --tags origin
+            git -c advice.detachedHead=false checkout --quiet "$RELEASE_TAG"
+            exec bash scripts/install.sh "$@"
+        fi
+    fi
+fi
+
+# ─── Utility: set a variable in .env (replace or append) ─────────────────────
+set_env() {
+    if grep -q "^$1=" .env 2>/dev/null; then
+        sed -i "s|^$1=.*|$1=$2|" .env
+    else
+        echo "$1=$2" >> .env
+    fi
+}
 
 # ─── Utility: Port check ──────────────────────────────────────────────────────
 check_port() {
@@ -200,6 +265,8 @@ if [ "$LANG_CHOICE" = "2" ]; then
     MSG_EMBED_OLLAMA_DIM_HINT="Unterstützte Dimensionen: 768 (z.B. nomic-embed-text, 8192 Token Kontext) oder 1536"
     MSG_EMBED_OLLAMA_DEFAULT="nomic-embed-text"
     MSG_BUILD="Baue Container..."
+    MSG_PULL="Lade Container-Images..."
+    MSG_ERR_PULL="Fehler: Die Images konnten nicht geladen werden. Mit --build lassen sie sich lokal bauen."
     MSG_START_DB="Starte Datenbank und Migrator..."
     MSG_WAIT_MIGRATOR="Warte auf Abschluss der Datenbank-Migrationen..."
     MSG_BOOTSTRAP="Initialisiere System (Admin, Agenten)..."
@@ -269,6 +336,8 @@ else
     MSG_EMBED_OLLAMA_DIM_HINT="Supported dimensions: 768 (e.g. nomic-embed-text, 8192 token context) or 1536"
     MSG_EMBED_OLLAMA_DEFAULT="nomic-embed-text"
     MSG_BUILD="Building containers..."
+    MSG_PULL="Pulling container images..."
+    MSG_ERR_PULL="Error: The images could not be pulled. With --build they are built locally instead."
     MSG_START_DB="Starting database and running migrations..."
     MSG_WAIT_MIGRATOR="Waiting for database migrations to complete..."
     MSG_BOOTSTRAP="Initializing system (admin account, agents)..."
@@ -476,7 +545,7 @@ while true; do
     if check_port "$API_PORT"; then
         printf "${YELLOW}$MSG_PORT_IN_USE${NC}\n" "$API_PORT"
     else
-        sed -i "s|- \"[0-9]*:8080\"|- \"$API_PORT:8080\"|g" docker-compose.yml
+        set_env ONTHEIA_API_PORT "$API_PORT"
         sed -i "s|^PORT=.*|PORT=8080|" .env
         break
     fi
@@ -491,7 +560,7 @@ while true; do
     if check_port "$WEB_PORT"; then
         printf "${YELLOW}$MSG_PORT_IN_USE${NC}\n" "$WEB_PORT"
     else
-        sed -i "s|- \"[0-9]*:5173\"|- \"$WEB_PORT:5173\"|g" docker-compose.yml
+        set_env ONTHEIA_WEB_PORT "$WEB_PORT"
         break
     fi
 done
@@ -680,12 +749,31 @@ else
     ADMIN_LOCALE="en-US"
 fi
 
-# ─── 7. Build ─────────────────────────────────────────────────────────────────
+# ─── 7. Images ────────────────────────────────────────────────────────────────
+# ONTHEIA_VERSION selects the image tag matching this checkout. With --build,
+# docker-compose.build.yml is added via COMPOSE_FILE so that later `docker
+# compose` calls and scripts/update.sh keep building locally.
+set_env ONTHEIA_VERSION "$(tr -d '[:space:]' < VERSION)"
+if [ "$INSTALL_BUILD" = true ]; then
+    BUILD_COMPOSE_FILE="docker-compose.yml:docker-compose.build.yml"
+    [ -f docker-compose.override.yml ] && BUILD_COMPOSE_FILE="${BUILD_COMPOSE_FILE}:docker-compose.override.yml"
+    set_env COMPOSE_FILE "$BUILD_COMPOSE_FILE"
+fi
+
 echo ""
 echo "────────────────────────────────────────────────────"
-echo "  $MSG_BUILD"
-echo "────────────────────────────────────────────────────"
-docker compose build host webui
+if [ "$INSTALL_BUILD" = true ]; then
+    echo "  $MSG_BUILD"
+    echo "────────────────────────────────────────────────────"
+    docker compose build host webui
+else
+    echo "  $MSG_PULL"
+    echo "────────────────────────────────────────────────────"
+    if ! docker compose pull --quiet host webui; then
+        echo -e "${RED}$MSG_ERR_PULL${NC}"
+        exit 1
+    fi
+fi
 
 # ─── 8. DB + Migrations ───────────────────────────────────────────────────────
 # Detect existing DB volume: PostgreSQL only applies POSTGRES_PASSWORD on first

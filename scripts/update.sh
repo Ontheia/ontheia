@@ -9,12 +9,16 @@ trap 'stty echo 2>/dev/null' EXIT INT TERM
 ontheia_update_main() {
 
 # ─── Phases ──────────────────────────────────────────────────────────────────
-# Phase 1 (checks, backup, `git pull`) runs in the script that is installed.
-# Phase 2 (env migration, build, migrations, start) runs in the script that
-# `git pull` just fetched: phase 1 hands over with
+# Updates follow published releases: the checkout stands on a release tag
+# ("HEAD detached at vX.Y.Z" is the normal state) and the prebuilt images of
+# that version are pulled. Never `git pull` by hand.
+#
+# Phase 1 (checks, backup, switch to the release tag) runs in the script that
+# is installed. Phase 2 (env migration, images, migrations, start) runs in the
+# script of the release just checked out: phase 1 hands over with
 #   bash scripts/update.sh --after-pull <old version> <language>
-# so a release can change how it is installed (e.g. pulling images instead of
-# building them) and the change already applies to the update that brings it.
+# so a release can change how it is installed and the change already applies
+# to the update that brings it.
 AFTER_PULL=false
 if [ "$1" = "--after-pull" ]; then
     AFTER_PULL=true
@@ -86,6 +90,14 @@ if [ "$LANG_CHOICE" = "2" ]; then
     MSG_BACKUP_HINT="Tipp: Backup vor dem Update unter:"
     MSG_ENV_ADDED="✓ Neue Umgebungsvariable in .env ergänzt:"
     MSG_SKILLS="Registriere mitgelieferte Skills..."
+    MSG_ERR_RELEASE="Fehler: Das neueste Release konnte nicht ermittelt werden (GitHub nicht erreichbar?)."
+    MSG_LOCAL_CHANGES="Update abgebrochen: Diese Dateien im Checkout wurden lokal geändert:"
+    MSG_LOCAL_CHANGES_HINT="Änderungen sichern (git stash) oder zurücksetzen (git checkout -- <datei>), dann das Update erneut starten. Eigene Einstellungen gehören in .env oder docker-compose.override.yml."
+    MSG_PORTS_MOVED="✓ Ports aus docker-compose.yml in .env übernommen:"
+    MSG_SWITCHING="Wechsle auf Release"
+    MSG_PULLING_IMAGES="Lade Container-Images..."
+    MSG_ERR_PULL="Fehler: Die Images konnten nicht geladen werden. Die Dienste laufen unverändert weiter."
+    MSG_ERR_PULL_HINT="Erneut versuchen, oder lokal bauen: COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml in .env eintragen."
 else
     MSG_CHECK="Checking prerequisites..."
     MSG_ERR_GIT="Error: 'git' is not installed."
@@ -116,7 +128,85 @@ else
     MSG_BACKUP_HINT="Tip: Backup stored at:"
     MSG_ENV_ADDED="✓ New environment variable added to .env:"
     MSG_SKILLS="Registering bundled skills..."
+    MSG_ERR_RELEASE="Error: Could not determine the latest release (GitHub unreachable?)."
+    MSG_LOCAL_CHANGES="Update aborted: these files in the checkout were changed locally:"
+    MSG_LOCAL_CHANGES_HINT="Save (git stash) or discard (git checkout -- <file>) the changes, then start the update again. Own settings belong in .env or docker-compose.override.yml."
+    MSG_PORTS_MOVED="✓ Ports moved from docker-compose.yml to .env:"
+    MSG_SWITCHING="Switching to release"
+    MSG_PULLING_IMAGES="Pulling container images..."
+    MSG_ERR_PULL="Error: The images could not be pulled. The services keep running unchanged."
+    MSG_ERR_PULL_HINT="Try again, or build locally: add COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml to .env."
 fi
+
+# ─── Helpers ─────────────────────────────────────────────────────────────────
+# Latest published release (e.g. v0.11.0). A release is created only after its
+# images are built; the highest tag could name a version whose images are
+# still being built. Falls back to the highest stable tag without the API.
+resolve_release_tag() {
+    local tag
+    # ONTHEIA_RELEASE_TAG pins a release (e.g. v0.11.0) instead of the latest.
+    if [ -n "$ONTHEIA_RELEASE_TAG" ]; then echo "$ONTHEIA_RELEASE_TAG"; return; fi
+    tag=$(curl -fsSL --connect-timeout 10 "https://api.github.com/repos/Ontheia/ontheia/releases/latest" 2>/dev/null \
+        | grep -m1 '"tag_name"' | sed -E 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/')
+    if [ -z "$tag" ]; then
+        tag=$(git ls-remote --tags --refs origin 'v*' 2>/dev/null \
+            | sed 's#.*refs/tags/##' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+    fi
+    echo "$tag"
+}
+
+set_env() {
+    if grep -q "^$1=" .env 2>/dev/null; then
+        sed -i "s|^$1=.*|$1=$2|" .env
+    else
+        echo "$1=$2" >> .env
+    fi
+}
+
+# Installers before 0.11 wrote custom ports into docker-compose.yml. Take the
+# ports actually published by the running containers into .env (where
+# docker-compose.yml reads them since 0.11), then restore docker-compose.yml
+# if the ports were its only local change. Runs before the services stop.
+move_ports_to_env() {
+    [ -f .env ] || return 0
+    local var service port published moved=""
+    for entry in ONTHEIA_API_PORT:host:8080 ONTHEIA_WEB_PORT:webui:5173; do
+        var=${entry%%:*}; service=${entry#*:}; service=${service%%:*}; port=${entry##*:}
+        grep -q "^${var}=" .env && continue
+        published=$(docker compose port "$service" "$port" 2>/dev/null | head -1)
+        published=${published##*:}
+        if [ -n "$published" ] && [ "$published" != "$port" ]; then
+            set_env "$var" "$published"
+            moved="$moved $var=$published"
+        fi
+    done
+    [ -n "$moved" ] && echo "$MSG_PORTS_MOVED$moved"
+    if ! git diff --quiet -- docker-compose.yml 2>/dev/null; then
+        if [ -z "$(git diff -U0 -- docker-compose.yml | grep -E '^[-+] ' | grep -vE '^[-+][[:space:]]+- "([0-9]+|\$\{ONTHEIA_(API|WEB)_PORT:-[0-9]+\}):(8080|5173)"$')" ]; then
+            git checkout --quiet -- docker-compose.yml
+        fi
+    fi
+}
+
+# Stop before anything changes if tracked files were edited locally: switching
+# the checkout would carry or refuse them, and the next release could not
+# apply cleanly. .env, data and docker-compose.override.yml are not tracked.
+require_clean_checkout() {
+    local changed
+    changed=$(git status --porcelain --untracked-files=no)
+    if [ -n "$changed" ]; then
+        echo -e "${RED}$MSG_LOCAL_CHANGES${NC}"
+        echo "$changed" | sed 's/^/    /'
+        echo -e "${YELLOW}$MSG_LOCAL_CHANGES_HINT${NC}"
+        exit 1
+    fi
+}
+
+switch_to_release() {
+    echo "$MSG_SWITCHING $1..."
+    git fetch --quiet --tags origin
+    git -c advice.detachedHead=false checkout --quiet "$1"
+}
 
 if [ "$AFTER_PULL" = false ]; then
 
@@ -146,9 +236,11 @@ echo -e "${BOLD}$MSG_CURRENT_VERSION ${BLUE}v${CURRENT_VERSION}${NC}"
 echo ""
 
 echo "$MSG_FETCHING"
-git fetch --quiet 2>/dev/null || true
-
-REMOTE_VERSION=$(git show origin/main:VERSION 2>/dev/null | tr -d '[:space:]' || echo "")
+TARGET_TAG=$(resolve_release_tag)
+if [ -z "$TARGET_TAG" ]; then
+    echo -e "${RED}$MSG_ERR_RELEASE${NC}"; exit 1
+fi
+REMOTE_VERSION=${TARGET_TAG#v}
 SKIP_CONFIRM=false
 
 if [ -z "$REMOTE_VERSION" ] || [ "$REMOTE_VERSION" = "$CURRENT_VERSION" ]; then
@@ -177,6 +269,9 @@ fi
 
 echo ""
 echo "----------------------------------------------------"
+
+move_ports_to_env
+require_clean_checkout
 
 # ─── Backup ──────────────────────────────────────────────────────────────────
 echo "$MSG_BACKUP"
@@ -221,18 +316,34 @@ fi
 
 echo ""
 
-# ─── Pull ────────────────────────────────────────────────────────────────────
+# ─── Switch to the release ───────────────────────────────────────────────────
 echo "$MSG_PULLING"
-git pull --quiet
+switch_to_release "$TARGET_TAG"
+export ONTHEIA_UPDATE_ON_RELEASE=1
 
-# Hand phase 2 to the version just pulled (see "Phases" above). The marker
-# check keeps this working if the pulled script predates the handover.
+# Hand phase 2 to the release just checked out (see "Phases" above). The
+# marker check keeps this working if its script predates the handover.
 if grep -q 'ONTHEIA_UPDATE_AFTER_PULL' scripts/update.sh; then
     exec bash scripts/update.sh --after-pull "$CURRENT_VERSION" "$LANG_CHOICE"
 fi
 
 fi
 # ONTHEIA_UPDATE_AFTER_PULL — phase 2 starts here.
+
+# Coming from a phase 1 before 0.11, which ran `git pull` on main: switch to
+# the latest release now and continue in its script.
+if [ -z "$ONTHEIA_UPDATE_ON_RELEASE" ]; then
+    export ONTHEIA_UPDATE_ON_RELEASE=1
+    TARGET_TAG=$(resolve_release_tag)
+    if [ -n "$TARGET_TAG" ] && [ "$(git describe --tags --exact-match HEAD 2>/dev/null)" != "$TARGET_TAG" ]; then
+        move_ports_to_env
+        require_clean_checkout
+        switch_to_release "$TARGET_TAG"
+        if grep -q 'ONTHEIA_UPDATE_AFTER_PULL' scripts/update.sh; then
+            exec bash scripts/update.sh --after-pull "$CURRENT_VERSION" "$LANG_CHOICE"
+        fi
+    fi
+fi
 
 NEW_VERSION=$(cat VERSION | tr -d '[:space:]')
 
@@ -250,13 +361,29 @@ if [ -f .env ] && ! grep -q '^FILES_SKILL_ROOTS=' .env; then
     echo "$MSG_ENV_ADDED FILES_SKILL_ROOTS"
 fi
 
+move_ports_to_env
+if [ -f .env ]; then
+    set_env ONTHEIA_VERSION "$NEW_VERSION"
+fi
+
+# ─── Images ──────────────────────────────────────────────────────────────────
+# Before stopping, so the services are down only for the restart. Builds when
+# docker-compose.build.yml is active (COMPOSE_FILE in .env), pulls otherwise.
+if docker compose config 2>/dev/null | grep -qE '^    build:'; then
+    echo "$MSG_BUILDING"
+    docker compose build --quiet host webui
+else
+    echo "$MSG_PULLING_IMAGES"
+    if ! docker compose pull --quiet host webui; then
+        echo -e "${RED}$MSG_ERR_PULL${NC}"
+        echo -e "${YELLOW}$MSG_ERR_PULL_HINT${NC}"
+        exit 1
+    fi
+fi
+
 # ─── Stop ────────────────────────────────────────────────────────────────────
 echo "$MSG_STOPPING"
 docker compose down --timeout 30
-
-# ─── Build ───────────────────────────────────────────────────────────────────
-echo "$MSG_BUILDING"
-docker compose build --quiet host webui
 
 # ─── Migrate ─────────────────────────────────────────────────────────────────
 echo "$MSG_MIGRATING"
@@ -278,8 +405,10 @@ echo ""
 echo "$MSG_WAIT"
 
 LOCAL_IP=$(hostname -I | awk '{print $1}')
-API_PORT=$(grep -oP '(?<=- ")(\d+)(?=:8080)' docker-compose.yml 2>/dev/null || echo "8080")
-WEB_PORT=$(grep -oP '(?<=- ")(\d+)(?=:5173)' docker-compose.yml 2>/dev/null || echo "5173")
+API_PORT=$(grep -E '^ONTHEIA_API_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2)
+WEB_PORT=$(grep -E '^ONTHEIA_WEB_PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2)
+API_PORT=${API_PORT:-8080}
+WEB_PORT=${WEB_PORT:-5173}
 API_URL="http://${LOCAL_IP}:${API_PORT}/health"
 WEB_URL="http://${LOCAL_IP}:${WEB_PORT}"
 
@@ -325,10 +454,10 @@ echo -e "  ${BOLD}$(pwd)/backups/${NC}"
 echo -e "${GREEN}${BOLD}====================================================${NC}"
 
 # ─── Breaking changes ─────────────────────────────────────────────────────────
-# Since 0.10.2, phase 2 runs in the newly pulled script, so a step added here
-# for release N does run when updating to N. Phase 1 still runs in the
-# installed version: changes before the handover take effect one update later.
-# Updates from 0.10.1 or older run their own phase 2 without handover.
+# Since 0.10.2, phase 2 runs in the script of the target release, so a step
+# added here for release N does run when updating to N. Phase 1 still runs in
+# the installed version: changes before the handover take effect one update
+# later. Updates from 0.10.1 or older run their own phase 2 without handover.
 }
 
 ontheia_update_main "$@"

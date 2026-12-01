@@ -84,7 +84,7 @@ services:
       # add more mounts here to expose additional directories to the skill.
       - ./data/files:/data/files
     ports:
-      - "8080:8080"
+      - "${ONTHEIA_API_PORT:-8080}:8080"
     networks:
       - ontheia-net
     healthcheck:
@@ -108,7 +108,7 @@ services:
       host:
         condition: service_healthy
     ports:
-      - "5173:5173"
+      - "${ONTHEIA_WEB_PORT:-5173}:5173"
     networks:
       - ontheia-net
     healthcheck:

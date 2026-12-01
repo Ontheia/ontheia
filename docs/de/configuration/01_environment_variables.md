@@ -120,6 +120,8 @@ Host und WebUI laufen standardmäßig mit fertigen Images von der GitHub Contain
 | Variable | Beschreibung | Standard |
 | :--- | :--- | :--- |
 | `ONTHEIA_VERSION` | Version der Images, z.B. `0.11.0`. Muss zum Checkout passen, denn Migrationen und Compose-Datei kommen aus dem Repository. Installer und `update.sh` setzen sie. | `latest` |
+| `ONTHEIA_API_PORT` | Port, unter dem die Host-API auf dem Rechner erreichbar ist. Bei einer Änderung `VITE_HOST_API_URL` und `ALLOWED_ORIGINS` mitziehen. | `8080` |
+| `ONTHEIA_WEB_PORT` | Port, unter dem die WebUI auf dem Rechner erreichbar ist. | `5173` |
 | `COMPOSE_FILE` | Variable von Docker Compose. Mit `docker-compose.yml:docker-compose.build.yml` werden Host und WebUI lokal gebaut statt gezogen, etwa für Entwicklung, Forks oder Rechner ohne Zugriff auf `ghcr.io`. Gibt es eine `docker-compose.override.yml`, muss sie angehängt werden, weil Compose sie bei gesetztem `COMPOSE_FILE` nicht mehr von selbst lädt. | — |
 
 ---
@@ -132,7 +134,7 @@ VITE_HOST_API_URL=http://192.168.1.10:8080
 
 # Administrator
 ADMIN_EMAIL=admin@ontheia.local
-ADMIN_FNAME=Wolfgang
+ADMIN_FNAME=Alex
 ADMIN_LOCALE=de-DE
 
 # Sicherer App-User für RLS
