@@ -42,15 +42,15 @@ services:
 
   host:
     container_name: ontheia-host
-    image: ontheia-host
+    # Prebuilt image matching this checkout; ONTHEIA_VERSION is set in .env by
+    # the installer and scripts/update.sh. To build locally instead, add
+    # docker-compose.build.yml via COMPOSE_FILE (see that file).
+    image: ghcr.io/ontheia/ontheia-host:${ONTHEIA_VERSION:-latest}
     restart: unless-stopped
     # PID 1 (node) never reaps adopted orphans — killed background runs and
     # any detached script child would linger as zombies forever. docker-init
     # reaps them and forwards signals to node.
     init: true
-    build:
-      context: .
-      dockerfile: Dockerfile.host
     depends_on:
       db:
         condition: service_healthy
@@ -99,13 +99,8 @@ services:
 
   webui:
     container_name: ontheia-webui
-    image: ontheia-webui
+    image: ghcr.io/ontheia/ontheia-webui:${ONTHEIA_VERSION:-latest}
     restart: unless-stopped
-    build:
-      context: webui
-      dockerfile: Dockerfile.webui
-      args:
-        GIT_HASH: ${GIT_HASH:-}
     environment:
       # Written to /config.js at container start (webui/scripts/docker-entrypoint.sh).
       HOST_API_URL: ${VITE_HOST_API_URL:-http://localhost:8080}

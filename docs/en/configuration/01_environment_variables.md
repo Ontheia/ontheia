@@ -113,6 +113,15 @@ Since migration `V45`, a strict privacy policy applies:
 ### Docker Compose Warning
 Avoid exporting `DATABASE_URL` as an environment variable in your shell. Docker Compose prefers shell variables over the `.env` file, which can lead to the container accidentally starting with incorrect credentials (e.g., `localhost` instead of `db`).
 
+## 10. Images and Local Builds
+
+By default, host and WebUI run from prebuilt images on the GitHub Container Registry (`ghcr.io/ontheia/ontheia-host`, `ghcr.io/ontheia/ontheia-webui`).
+
+| Variable | Description | Default |
+| :--- | :--- | :--- |
+| `ONTHEIA_VERSION` | Image version, e.g. `0.11.0`. Must match the checkout, since migrations and the Compose file come from the repository. The installer and `update.sh` set it. | `latest` |
+| `COMPOSE_FILE` | A Docker Compose variable. With `docker-compose.yml:docker-compose.build.yml`, host and WebUI are built locally instead of pulled, e.g. for development, forks or machines without access to `ghcr.io`. If there is a `docker-compose.override.yml`, append it: with `COMPOSE_FILE` set, Compose no longer loads it on its own. | — |
+
 ---
 
 ### Example for a Local Network (Production)

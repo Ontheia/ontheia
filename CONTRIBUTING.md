@@ -76,6 +76,16 @@ docker compose up -d db
 docker compose run --rm migrator
 ```
 
+### Running the full stack from your checkout
+
+`docker-compose.yml` pulls the prebuilt host and web UI images. To run your own changes in Docker, build them locally by adding this line to `.env`:
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml
+```
+
+Then `docker compose build host webui` and `docker compose up -d` use your checkout. If you keep a `docker-compose.override.yml`, append `:docker-compose.override.yml`; with `COMPOSE_FILE` set, Compose no longer picks it up automatically.
+
 ---
 
 ## Code Style

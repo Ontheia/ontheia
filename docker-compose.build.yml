@@ -1,0 +1,28 @@
+# =============================================================================
+# Ontheia – build host and web UI locally instead of pulling the prebuilt images
+#
+# For development, forks and machines without access to ghcr.io. Enable it in
+# .env, then `docker compose build` and `docker compose up -d` work as usual:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml
+#
+# COMPOSE_FILE replaces the automatic loading of docker-compose.override.yml;
+# if you have one, append it:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.build.yml:docker-compose.override.yml
+# =============================================================================
+
+services:
+  host:
+    image: ontheia-host:local
+    build:
+      context: .
+      dockerfile: Dockerfile.host
+
+  webui:
+    image: ontheia-webui:local
+    build:
+      context: webui
+      dockerfile: Dockerfile.webui
+      args:
+        GIT_HASH: ${GIT_HASH:-}
