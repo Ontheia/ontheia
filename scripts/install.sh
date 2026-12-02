@@ -99,18 +99,39 @@ fi
 # docker-compose.yml and configuration come from it. A fresh clone stands on
 # main; switch it to the latest release tag and restart from that version's
 # installer. Skipped with --build, without git, or with local changes.
+#
+# Releases from 0.11 on update by checking out tags, so the checkout stands on
+# the tag itself (detached HEAD). Older releases update with `git pull`, which
+# needs a branch: for them the local main is set to the tag instead, and their
+# next update moves on to tags by itself.
+release_follows_tags() {
+    git show "$1:scripts/update.sh" 2>/dev/null | grep -q 'switch_to_release'
+}
+
 if [ "$INSTALL_BUILD" = false ] && [ -d .git ] && command -v git &>/dev/null; then
     RELEASE_TAG=$(resolve_release_tag)
-    CURRENT_TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
-    if [ -n "$RELEASE_TAG" ] && [ "$CURRENT_TAG" != "$RELEASE_TAG" ]; then
-        if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-            echo -e "${YELLOW}Local changes in this checkout — staying on it instead of switching to ${RELEASE_TAG}.${NC}"
-            echo -e "${YELLOW}Lokale Änderungen im Checkout — bleibe darauf, statt zu ${RELEASE_TAG} zu wechseln.${NC}"
-        else
-            echo -e "${BLUE}Switching to release ${RELEASE_TAG}...${NC}"
-            git fetch --quiet --tags origin
-            git -c advice.detachedHead=false checkout --quiet "$RELEASE_TAG"
-            exec bash scripts/install.sh "$@"
+    if [ -n "$RELEASE_TAG" ]; then
+        git fetch --quiet --tags origin || true
+        CURRENT_TAG=$(git describe --tags --exact-match HEAD 2>/dev/null || true)
+        NEED_SWITCH=false
+        if [ "$CURRENT_TAG" != "$RELEASE_TAG" ]; then
+            NEED_SWITCH=true
+        elif git symbolic-ref -q HEAD >/dev/null && release_follows_tags "$RELEASE_TAG"; then
+            NEED_SWITCH=true
+        fi
+        if [ "$NEED_SWITCH" = true ]; then
+            if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+                echo -e "${YELLOW}Local changes in this checkout — staying on it instead of switching to ${RELEASE_TAG}.${NC}"
+                echo -e "${YELLOW}Lokale Änderungen im Checkout — bleibe darauf, statt zu ${RELEASE_TAG} zu wechseln.${NC}"
+            else
+                echo -e "${BLUE}Switching to release ${RELEASE_TAG}...${NC}"
+                if release_follows_tags "$RELEASE_TAG"; then
+                    git -c advice.detachedHead=false checkout --quiet "$RELEASE_TAG"
+                else
+                    git checkout --quiet -B main "$RELEASE_TAG"
+                fi
+                exec bash scripts/install.sh "$@"
+            fi
         fi
     fi
 fi

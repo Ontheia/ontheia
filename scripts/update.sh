@@ -213,10 +213,22 @@ image_version() {
     fi
 }
 
+# Releases from 0.11 on update by checking out tags (detached HEAD). Older
+# ones update with `git pull`, which needs a branch: for them (the window
+# before the first such release, or a pinned downgrade) the local main is set
+# to the tag instead.
+release_follows_tags() {
+    git show "$1:scripts/update.sh" 2>/dev/null | grep -q 'switch_to_release'
+}
+
 switch_to_release() {
     echo "$MSG_SWITCHING $1..."
     git fetch --quiet --tags origin
-    git -c advice.detachedHead=false checkout --quiet "$1"
+    if release_follows_tags "$1"; then
+        git -c advice.detachedHead=false checkout --quiet "$1"
+    else
+        git checkout --quiet -B main "$1"
+    fi
 }
 
 if [ "$AFTER_PULL" = false ]; then
@@ -346,7 +358,11 @@ fi
 if [ -z "$ONTHEIA_UPDATE_ON_RELEASE" ]; then
     export ONTHEIA_UPDATE_ON_RELEASE=1
     TARGET_TAG=$(resolve_release_tag)
-    if [ -n "$TARGET_TAG" ] && [ "$(git describe --tags --exact-match HEAD 2>/dev/null)" != "$TARGET_TAG" ]; then
+    git fetch --quiet --tags origin 2>/dev/null || true
+    # Also when HEAD is already the tagged commit but still on a branch (the
+    # pull landed exactly on it): the checkout stands on the tag itself.
+    if [ -n "$TARGET_TAG" ] && { [ "$(git describe --tags --exact-match HEAD 2>/dev/null)" != "$TARGET_TAG" ] \
+        || { git symbolic-ref -q HEAD >/dev/null && release_follows_tags "$TARGET_TAG"; }; }; then
         move_ports_to_env
         require_clean_checkout
         switch_to_release "$TARGET_TAG"
