@@ -192,7 +192,7 @@ export function InboxView() {
                 const isOpen = item.status === 'open';
                 const KindIcon = item.kind === 'error' ? AlertTriangle : item.kind === 'approval' ? ShieldQuestion : CheckCircle2;
                 return (
-                  <div key={item.id} className={cn('admin-card', !isOpen && 'opacity-60')}>
+                  <div key={item.id} className={cn('admin-card grid-cols-[minmax(0,1fr)]', !isOpen && 'opacity-60')}>
                     <div className="flex items-start gap-3">
                       <KindIcon
                         className={cn(
@@ -202,8 +202,8 @@ export function InboxView() {
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <h3 className="text-base font-semibold break-words">{item.title}</h3>
+                        <h3 className="text-base font-semibold [overflow-wrap:anywhere]">{item.title}</h3>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                           <span className={cn(
                             'px-1.5 py-0.5 rounded text-[10px] uppercase font-bold',
                             item.kind === 'error' ? 'bg-red-500/10 text-red-400'
@@ -224,12 +224,12 @@ export function InboxView() {
                                 : t(`status.${item.status}`)}
                             </span>
                           )}
+                          <span className="text-xs text-muted-foreground">{formatDate(item.created_at)}</span>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1">{formatDate(item.created_at)}</p>
                         {item.kind === 'approval' ? (
                           <ApprovalDetails item={item} formatDate={formatDate} />
                         ) : item.summary && (
-                          <p className="text-sm text-foreground/80 mt-2 break-words whitespace-pre-wrap">{item.summary}</p>
+                          <p className="text-sm text-foreground/80 mt-2 [overflow-wrap:anywhere] whitespace-pre-wrap">{item.summary}</p>
                         )}
                         {isOpen && item.kind === 'approval' && (
                           <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -250,15 +250,15 @@ export function InboxView() {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {item.chat_id && (
-                          <Link to={`/chat/${item.chat_id}`} className="btn-default btn-sm">
+                          <Link to={`/chat/${item.chat_id}`} className="btn-default btn-sm" title={t('openChat')} aria-label={t('openChat')}>
                             <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t('openChat')}
+                            <span className="hidden sm:inline">{t('openChat')}</span>
                           </Link>
                         )}
                         {isOpen && item.kind !== 'approval' && (
-                          <button type="button" className="btn-default btn-sm" onClick={() => void handleDone(item.id)}>
+                          <button type="button" className="btn-default btn-sm" onClick={() => void handleDone(item.id)} title={t('done')} aria-label={t('done')}>
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            {t('done')}
+                            <span className="hidden sm:inline">{t('done')}</span>
                           </button>
                         )}
                       </div>
@@ -301,7 +301,7 @@ function ApprovalDetails({ item, formatDate }: { item: InboxItem; formatDate: (i
     <div className="mt-2 space-y-2">
       <p className="text-sm text-foreground/80">
         {t('approval.wants')}:{' '}
-        <span className="font-mono text-xs text-amber-200">
+        <span className="font-mono text-xs text-amber-200 [overflow-wrap:anywhere]">
           {[payload.server, payload.tool].filter(Boolean).join(' › ')}
         </span>
       </p>

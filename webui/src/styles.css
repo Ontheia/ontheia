@@ -4264,7 +4264,7 @@ textarea.app-input {
 
 @media (max-width: 1024px) {
   .admin-settings-shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     min-height: auto;
   }
 
