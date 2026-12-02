@@ -121,6 +121,8 @@ Everything that matters — chat history, memory, skills, workflows, schedules, 
 | **curl** | any | For health checks |
 | **jq** | any | For JSON parsing (`apt install jq`) |
 
+The guided install takes about five minutes plus your answers, most of it pulling the images (about 4 GB on disk, including the PostgreSQL and Flyway images).
+
 At least one AI provider API key is required to chat (e.g. Anthropic, OpenAI, or a local Ollama instance). Memory/RAG features additionally require an embedding-capable provider.
 
 ---

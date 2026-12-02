@@ -6,9 +6,16 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ---
 
-## Current: v0.10.x — Chat Search & Commands
+## Current: v0.11.x — Prebuilt Images
 
-Old chats are easy to find again, and the composer gets a command menu. Shipped with 0.10.0:
+Installing and updating pull ready-made images instead of building them on your machine. Shipped with 0.11.0:
+
+- **Images on GHCR** — `ghcr.io/ontheia/ontheia-host` and `ontheia-webui`, built in CI for every release, for `linux/amd64` and `linux/arm64`, with a provenance attestation. A fresh install no longer depends on apt and npm mirrors during its build.
+- **Updates follow releases** — the installer and `scripts/update.sh` switch the checkout to the latest published release and pull its images, instead of following `main` and building. Building locally stays one line in `.env` away (`docker-compose.build.yml`), or `--build` at install.
+- **One web UI image for every installation** — the host address is read when the container starts, not baked in at build time; changing it needs a restart, not a rebuild. The optimizer chain comes from the host.
+- **Ports in `.env`** — custom ports live in `ONTHEIA_API_PORT` and `ONTHEIA_WEB_PORT` instead of an edited `docker-compose.yml`, so updates apply cleanly. The update moves existing custom ports over by itself.
+
+Shipped with 0.10.0:
 
 - **Search the content of your chats** — Enter in the sidebar's search field searches every message of your chats, not only titles. Hits are grouped by chat with highlighted snippets; a click jumps to the message. Words match by their beginning, so "invoice" also finds "invoices".
 - **Chats name themselves** — after the first answer of a new chat, the summarizer model gives it a short title in the chat's language, in the background. A title you set yourself is never overwritten; without a summarizer model the first message stays the title.
@@ -109,7 +116,7 @@ Focus now: stability, packaging, and community foundation.
 
 ---
 
-## Near-term (v0.10.x)
+## Near-term (v0.11.x)
 
 | Feature | Description |
 |---|---|
@@ -117,11 +124,10 @@ Focus now: stability, packaging, and community foundation.
 
 ---
 
-## Mid-term (v0.11+)
+## Mid-term (v0.12+)
 
 | Feature | Description |
 |---|---|
-| **Docker Hub / GHCR Images** | Pre-built images for direct `docker pull` — no local build step required |
 | **Bulk Ingest: More Formats** | Extend document ingestion beyond MD and PDF: HTML, DOCX, PPTX, CSV, XLSX |
 | **Notifications** | Notify via external channels (mail, messenger, push) when runs complete, fail or wait for approval — beyond the in-app inbox |
 | **Cost Tracking** | Cost calculation per provider/model on top of the shipped per-run token usage, with usage dashboard |
