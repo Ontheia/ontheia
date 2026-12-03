@@ -110,7 +110,11 @@ export async function connectMcpServer(spec: SpawnSpec): Promise<ConnectedClient
   });
 
   try {
-    await client.connect(transport, { signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS) });
+    // `timeout` is needed besides the signal: the SDK bounds every request,
+    // the initialize handshake included, by its own default of 60 s and the
+    // signal does not lift that. A first start that still downloads its
+    // package (npx/uvx) needs longer.
+    await client.connect(transport, { signal: AbortSignal.timeout(CONNECT_TIMEOUT_MS), timeout: CONNECT_TIMEOUT_MS });
   } catch (err) {
     // Attach the captured child stderr so the orchestrator catch can put the
     // real crash reason into the status log_excerpt instead of "Connection closed".

@@ -90,6 +90,25 @@ type ToolCacheEntry = {
   version: string;
 };
 
+/** How many MCP servers start at the same time (auto-start and manual start). */
+export const MCP_START_CONCURRENCY = 4;
+
+/** Runs `fn` over `items` with at most `limit` calls in flight; never rejects for one item. */
+export async function runWithConcurrency<T>(items: T[], limit: number, fn: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const item = items[next++];
+      try {
+        await fn(item);
+      } catch {
+        // fn handles its own errors; one failure must not stop the others.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, worker));
+}
+
 export class OrchestratorService {
   private imageAllowlist: string[];
 
@@ -367,7 +386,10 @@ export class OrchestratorService {
     const launch: Record<string, string> = {};
     const warnings = [...validation.warnings];
 
-    for (const [name, spec] of Object.entries(preview)) {
+    // One server at a time held all others up: a slow first download (npx,
+    // uvx) delayed every server after it. A small pool keeps the load on the
+    // machine and the package registries moderate.
+    const startOne = async (name: string, spec: (typeof preview)[string]): Promise<void> => {
       if (!options?.dryRun) {
         await this.recordStatus(name, { status: 'pending' });
       }
@@ -394,7 +416,7 @@ export class OrchestratorService {
             event: { kind: 'start_failed', message: `Secrets missing: ${spec.missingSecrets.join(', ')}` }
           });
         }
-        continue;
+        return;
       }
       const resolvedEnv = (spec as any).resolvedEnv ?? spec.env;
       
@@ -408,13 +430,13 @@ export class OrchestratorService {
             launch[name] = 'docker_host_missing';
             warnings.push(`Server ${name}: ROOTLESS_DOCKER_HOST/Docker Host is not set.`);
             this.logger.warn({ server: name }, 'MCP server start aborted: Docker Host missing');
-            continue;
+            return;
           }
           if (this.requireRootlessDocker && !dockerHost.includes('/run/user/')) {
             launch[name] = 'rootless_required';
             warnings.push(`Server ${name}: Docker Host ${dockerHost} does not appear to be Rootless.`);
             this.logger.warn({ server: name, dockerHost }, 'MCP server start aborted: Rootless required');
-            continue;
+            return;
           }
 
           const isRun = Array.isArray(spec.args) && spec.args.includes('run');
@@ -435,7 +457,7 @@ export class OrchestratorService {
                 },
                 'MCP server start aborted: Docker network missing'
               );
-              continue;
+              return;
             }
           }
         }
@@ -443,7 +465,7 @@ export class OrchestratorService {
         if (this.clients.has(name)) {
           launch[name] = 'already_running';
           this.logger.info({ server: name }, isRemote ? 'MCP server already connected (remote)' : 'MCP server already started (stdio)');
-          continue;
+          return;
         }
         try {
           const client = await connectMcpServer({
@@ -502,7 +524,9 @@ export class OrchestratorService {
           await this.recordStatus(name, { status: 'running' });
         }
       }
-    }
+        };
+    await runWithConcurrency(Object.entries(preview), MCP_START_CONCURRENCY, ([name, spec]) => startOne(name, spec));
+
     if (options?.dryRun) {
       return {
         status: 'dry_run' as const,

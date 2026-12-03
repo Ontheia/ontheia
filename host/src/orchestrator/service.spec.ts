@@ -24,7 +24,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { OrchestratorService, schemaAllowsNull, stripDisallowedNulls } from './service.js';
+import { OrchestratorService, runWithConcurrency, schemaAllowsNull, stripDisallowedNulls } from './service.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 let projectRoot = path.resolve(__dirname, '../../..');
@@ -119,4 +119,20 @@ test('schemaAllowsNull recognises the common nullable forms', () => {
   assert.equal(schemaAllowsNull({ enum: ['a', null] }), true);
   assert.equal(schemaAllowsNull({ type: 'string' }), false);
   assert.equal(schemaAllowsNull(undefined), false);
+});
+
+test('runWithConcurrency keeps at most the limit in flight and survives a failure', async () => {
+  let inFlight = 0;
+  let peak = 0;
+  const done: number[] = [];
+  await runWithConcurrency([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+    inFlight++;
+    peak = Math.max(peak, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 5 + (n % 3)));
+    inFlight--;
+    if (n === 4) throw new Error('boom');
+    done.push(n);
+  });
+  assert.equal(peak, 3);
+  assert.deepEqual(done.sort(), [1, 2, 3, 5, 6, 7]);
 });
