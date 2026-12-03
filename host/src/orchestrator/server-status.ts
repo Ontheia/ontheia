@@ -20,6 +20,7 @@
  * For commercial licensing inquiries, please see LICENSE-COMMERCIAL.md
  * or contact https://ontheia.ai
  */
+import { createHash } from 'node:crypto';
 
 /**
  * What the admin console says about an MCP server: one line built from the
@@ -29,6 +30,26 @@
  * and nothing ever cleared. A server that had run without trouble for weeks
  * still showed an old traceback, and an admin took it for down.
  */
+/** Key order does not matter: jsonb from the database reorders keys. */
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.keys(value as Record<string, unknown>).sort()
+      .map((key) => `${JSON.stringify(key)}:${stableStringify((value as Record<string, unknown>)[key])}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * Fingerprint of a server configuration, to tell whether a running server
+ * still runs the saved one. Undefined for a missing configuration.
+ */
+export function configHash(config: unknown): string | undefined {
+  if (!config || typeof config !== 'object') return undefined;
+  return createHash('sha256').update(stableStringify(config)).digest('hex');
+}
+
 export type ServerEventKind = 'start_ok' | 'start_failed' | 'stop' | 'crash';
 
 export type ServerEvent = {
@@ -48,6 +69,8 @@ export type ServerStatusSummary = {
   /** Short reason for a failed start. */
   error: string | null;
   auto_start: boolean;
+  /** Running, but the saved configuration differs from the one it started with. */
+  restart_needed: boolean;
 };
 
 const ERROR_LINE_MAX = 200;
@@ -86,8 +109,11 @@ export function summarizeServerStatus(input: {
   updatedAt: string | null | undefined;
   autoStart: boolean;
   recentEvents: ServerEvent[];
+  /** Fingerprints (configHash) of the configuration the server started with and of the saved one. */
+  startedConfigHash?: string;
+  savedConfigHash?: string;
 }): ServerStatusSummary {
-  const base = { auto_start: input.autoStart, tool_count: null as number | null, error: null as string | null };
+  const base = { auto_start: input.autoStart, tool_count: null as number | null, error: null as string | null, restart_needed: false };
   if (input.connected) {
     const tools = input.toolCount;
     return {
@@ -96,7 +122,8 @@ export function summarizeServerStatus(input: {
       // came back empty is a warning.
       state: tools === 0 ? 'running_no_tools' : 'running',
       since: input.lastStartedAt ?? null,
-      tool_count: tools
+      tool_count: tools,
+      restart_needed: Boolean(input.startedConfigHash && input.savedConfigHash && input.startedConfigHash !== input.savedConfigHash)
     };
   }
   if (input.storedStatus === 'installing') {
@@ -122,6 +149,11 @@ export function summarizeServerStatus(input: {
 
 /** The same summary as one English sentence, for API clients and agents. */
 export function statusMessage(summary: ServerStatusSummary): string {
+  const text = baseStatusMessage(summary);
+  return summary.restart_needed ? `${text} · configuration changed, restart to apply` : text;
+}
+
+function baseStatusMessage(summary: ServerStatusSummary): string {
   const at = summary.since ? ` ${summary.since}` : '';
   switch (summary.state) {
     case 'running':

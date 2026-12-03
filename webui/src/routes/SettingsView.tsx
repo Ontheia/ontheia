@@ -4751,6 +4751,14 @@ function McpServerSection({
                     >
                       <div className="admin-mcp-trigger-name">{row.name}</div>
                       <div className="admin-mcp-trigger-meta">
+                        {row.record?.status_summary?.restart_needed && (
+                          <span
+                            className="admin-mcp-status admin-mcp-status-warning"
+                            title={t('mcp.restartNeededHint')}
+                          >
+                            {t('mcp.restartNeeded')}
+                          </span>
+                        )}
                         <span className={`admin-mcp-status admin-mcp-status-${statusMeta.variant}`}>
                           {statusMeta.label}
                         </span>

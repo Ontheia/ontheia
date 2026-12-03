@@ -23,7 +23,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { errorLineOf, statusMessage, summarizeServerStatus, type ServerEvent } from './server-status.js';
+import { configHash as hashOf, errorLineOf, statusMessage, summarizeServerStatus, type ServerEvent } from './server-status.js';
 
 const base = {
   storedStatus: 'running',
@@ -104,4 +104,17 @@ test('a server in its install phase is shown as installing', () => {
   assert.equal(summary.state, 'installing');
   assert.equal(summary.since, '2026-12-03T10:00:00.000Z');
   assert.match(statusMessage(summary), /^Installing/);
+});
+
+test('a running server whose saved configuration changed needs a restart', () => {
+  const started = hashOf({ command: 'npx', args: ['-y', 'pkg@1.0.0'], env: { A: '1', B: '2' } });
+  const sameReordered = hashOf({ env: { B: '2', A: '1' }, args: ['-y', 'pkg@1.0.0'], command: 'npx' });
+  const changed = hashOf({ command: 'npx', args: ['-y', 'pkg@1.1.0'], env: { A: '1', B: '2' } });
+  assert.equal(started, sameReordered);
+  assert.equal(summarizeServerStatus({ ...base, startedConfigHash: started, savedConfigHash: sameReordered }).restart_needed, false);
+  const summary = summarizeServerStatus({ ...base, startedConfigHash: started, savedConfigHash: changed });
+  assert.equal(summary.restart_needed, true);
+  assert.match(statusMessage(summary), /restart to apply$/);
+  // Not connected: nothing to restart.
+  assert.equal(summarizeServerStatus({ ...base, connected: false, storedStatus: 'stopped', startedConfigHash: started, savedConfigHash: changed }).restart_needed, false);
 });

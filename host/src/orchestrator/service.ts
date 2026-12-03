@@ -20,7 +20,7 @@
  * For commercial licensing inquiries, please see LICENSE-COMMERCIAL.md
  * or contact https://ontheia.ai
  */
-import { errorLineOf } from './server-status.js';
+import { configHash, errorLineOf } from './server-status.js';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -129,7 +129,7 @@ export class OrchestratorService {
 
   private ensureNetworkPromise?: Promise<void>;
 
-  private clients: Map<string, ConnectedClient & { startedAt: number }> = new Map();
+  private clients: Map<string, ConnectedClient & { startedAt: number; configHash?: string }> = new Map();
 
   private toolCache: Map<string, ToolCacheEntry> = new Map();
 
@@ -495,7 +495,7 @@ export class OrchestratorService {
             args: spec.args,
             env: resolvedEnv
           });
-          this.clients.set(name, { ...client, startedAt: Date.now() });
+          this.clients.set(name, { ...client, startedAt: Date.now(), configHash: configHash(payload?.mcpServers?.[name]) });
           this.toolCache.delete(name);
           launch[name] = 'started';
           this.logger.info({ server: name, command: spec.command, url: spec.url }, isRemote ? 'MCP server connected (remote)' : 'MCP server (stdio) started');
@@ -807,6 +807,11 @@ export class OrchestratorService {
   }
 
   /** Whether a client for this server is connected in this host process. */
+  /** Fingerprint of the configuration a connected server was started with. */
+  getStartedConfigHash(serverName: string): string | undefined {
+    return this.clients.get(serverName)?.configHash;
+  }
+
   isConnected(serverName: string): boolean {
     return this.clients.has(serverName) || this.runner.list().some((p: { name: string; status: string }) => p.name === serverName && p.status === 'running');
   }

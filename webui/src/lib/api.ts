@@ -155,6 +155,8 @@ export type McpServerStatusSummary = {
   tool_count: number | null;
   error: string | null;
   auto_start: boolean;
+  /** Running with an older configuration than the saved one. */
+  restart_needed?: boolean;
 };
 
 export function listServerConfigs() {

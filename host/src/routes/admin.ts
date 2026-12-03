@@ -20,7 +20,7 @@
  * For commercial licensing inquiries, please see LICENSE-COMMERCIAL.md
  * or contact https://ontheia.ai
  */
-import { statusMessage, summarizeServerStatus } from '../orchestrator/server-status.js';
+import { configHash, statusMessage, summarizeServerStatus } from '../orchestrator/server-status.js';
 import type { FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import bcrypt from 'bcryptjs';
@@ -396,7 +396,9 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
           // Since when installing/starting: the status change, not the config save.
           updatedAt: config.status_updated_at ?? config.updated_at,
           autoStart: config.auto_start,
-          recentEvents: config.recent_events ?? []
+          recentEvents: config.recent_events ?? [],
+          startedConfigHash: orchestrator.getStartedConfigHash(config.name),
+          savedConfigHash: configHash(config.config)
         });
         return { ...config, status_summary: summary, status_message: statusMessage(summary) };
       })

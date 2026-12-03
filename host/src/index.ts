@@ -137,6 +137,21 @@ const server = Fastify({
   loggerInstance: logger as any
 });
 
+// An empty body sent as application/json (e.g. a POST without payload from a
+// script) was refused with 400 FST_ERR_CTP_EMPTY_JSON_BODY. It now counts as
+// no body; everything else goes through Fastify's own (poisoning-safe) parser.
+{
+  const defaultJsonParser = server.getDefaultJsonParser('error', 'error');
+  server.removeContentTypeParser('application/json');
+  server.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
+    if (typeof body === 'string' && body.trim() === '') {
+      done(null, undefined);
+      return;
+    }
+    defaultJsonParser(request, body as string, done);
+  });
+}
+
 server.addHook('onSend', async (request, reply, payload) => {
   const contentType = reply.getHeader('content-type') as string | undefined;
   if (contentType?.includes('application/json')) {
@@ -301,6 +316,15 @@ await registerRoutes(server, orchestrator, dbPool, memoryAdapter, cronService, r
 
 async function bootstrapAutoStartServers(attempt = 1, maxAttempts = 5) {
   try {
+    if (attempt === 1) {
+      // A restart ends every server process. A stored "running" (or an
+      // interrupted "installing"/"pending") would otherwise stay on display
+      // for servers without auto-start, which nothing starts again.
+      await dbPool.query(
+        `UPDATE app.mcp_server_status SET status = 'stopped', updated_at = now()
+          WHERE status IN ('running', 'pending', 'installing')`
+      );
+    }
     const result = await dbPool.query(
       `SELECT name, config FROM app.mcp_server_configs WHERE auto_start = true ORDER BY name ASC`
     );
