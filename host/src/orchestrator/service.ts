@@ -29,6 +29,7 @@ import { validateMcpServersConfig } from './validator.js';
 import { buildPreview } from './preview.js';
 import { Runner, RunnerLifecycleEvent } from './runner.js';
 import { connectMcpServer, ConnectedClient } from './client.js';
+import { buildPreparePlan, runPreparePlan } from './install.js';
 import {
   defaultEnvSource,
   resolveEnvMap,
@@ -158,12 +159,18 @@ export class OrchestratorService {
 
   private startTime: Date;
 
+  /** Whether a server needs the install phase before it starts (see install.ts). */
+  private installCheck?: (name: string) => Promise<boolean>;
+
+  /** Servers being started right now; a second start of the same one waits for nothing. */
+  private startsInFlight = new Set<string>();
+
   constructor(configPaths: {
     allowlistImages: string;
     allowlistUrls: string;
     allowlistPackages: { npm: string; pypi: string; bun: string };
     hardening: string;
-  }, options: { dockerHost?: string; dockerNetworkName?: string; requireRootlessDocker?: boolean; statusUpdater?: (update: ServerStatusUpdateParams) => Promise<void>; logger?: Console | { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void; error: (...args: unknown[]) => void }; memoryAdapter?: MemoryAdapter }) {
+  }, options: { dockerHost?: string; dockerNetworkName?: string; requireRootlessDocker?: boolean; statusUpdater?: (update: ServerStatusUpdateParams) => Promise<void>; installCheck?: (name: string) => Promise<boolean>; logger?: Console | { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void; error: (...args: unknown[]) => void }; memoryAdapter?: MemoryAdapter }) {
     this.startTime = new Date();
     this.allowlistPaths = {
       images: configPaths.allowlistImages,
@@ -183,6 +190,7 @@ export class OrchestratorService {
     this.dockerHost = options.dockerHost;
     this.requireRootlessDocker = options.requireRootlessDocker ?? true;
     this.statusUpdater = options.statusUpdater;
+    this.installCheck = options.installCheck;
     this.runner = new Runner(options.dockerHost, (event) => {
       void this.handleRunnerLifecycle(event);
     });
@@ -467,7 +475,20 @@ export class OrchestratorService {
           this.logger.info({ server: name }, isRemote ? 'MCP server already connected (remote)' : 'MCP server already started (stdio)');
           return;
         }
+        if (this.startsInFlight.has(name)) {
+          launch[name] = 'already_starting';
+          this.logger.info({ server: name }, 'MCP server start already in progress');
+          return;
+        }
+        this.startsInFlight.add(name);
         try {
+          if (!isRemote && !options?.dryRun) {
+            const installed = await this.installIfNeeded(name, spec.command, spec.args, resolvedEnv);
+            if (!installed) {
+              launch[name] = 'install_failed';
+              return;
+            }
+          }
           const client = await connectMcpServer({
             url: spec.url,
             command: spec.command,
@@ -511,6 +532,8 @@ export class OrchestratorService {
               event: { kind: 'start_failed', message: errorLineOf(logExcerpt) }
             });
           }
+        } finally {
+          this.startsInFlight.delete(name);
         }
       } else {
         const result = this.runner.start(name, {
@@ -904,6 +927,43 @@ export class OrchestratorService {
 
   private isStdioCommand(command: string) {
     return command === 'npx' || command === 'npm' || command === 'uvx' || command === 'bun' || command === 'bunx' || command === 'python' || command === 'python3' || command === 'docker' || command.startsWith('/');
+  }
+
+  /**
+   * The install phase: fetches the package or image of a server that has not
+   * started successfully since its configuration changed, or whose last start
+   * failed. False when the install failed; the status then says why.
+   */
+  private async installIfNeeded(name: string, command: string | undefined, args: unknown[] | undefined, env: Record<string, string> | undefined): Promise<boolean> {
+    const plan = buildPreparePlan(command, args);
+    if (!plan || !this.installCheck) return true;
+    let needed = false;
+    try {
+      needed = await this.installCheck(name);
+    } catch (err) {
+      this.logger.warn({ server: name, err: err instanceof Error ? err.message : String(err) }, 'Install check failed; starting without install phase');
+    }
+    if (!needed) return true;
+    const processEnv: NodeJS.ProcessEnv = { ...process.env, ...(env ?? {}) };
+    if (command === 'docker' && this.dockerHost) processEnv.DOCKER_HOST = this.dockerHost;
+    await this.recordStatus(name, { status: 'installing' });
+    const started = Date.now();
+    this.logger.info({ server: name, command, image: plan.kind === 'image' ? plan.image : undefined }, 'MCP server install started');
+    const result = await runPreparePlan(plan, processEnv);
+    const durationMs = Date.now() - started;
+    if (result.ok) {
+      this.logger.info({ server: name, durationMs, skipped: result.skipped }, 'MCP server install finished');
+      await this.recordStatus(name, { status: 'pending' });
+      return true;
+    }
+    const logExcerpt = `Installation failed\n--- child stderr (tail) ---\n${result.error}`;
+    this.logger.error({ server: name, durationMs, stderrTail: result.error }, 'MCP server install failed');
+    await this.recordStatus(name, {
+      status: 'failed',
+      logExcerpt,
+      event: { kind: 'start_failed', message: `Installation failed: ${errorLineOf(logExcerpt) ?? ''}`.slice(0, 200) }
+    });
+    return false;
   }
 
   private async recordStatus(name: string, update: Omit<ServerStatusUpdateParams, 'name'>) {

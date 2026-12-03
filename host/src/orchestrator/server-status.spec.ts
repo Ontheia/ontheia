@@ -98,3 +98,10 @@ test('a connected server whose tools were not listed yet is not a warning', () =
   assert.equal(summary.state, 'running');
   assert.equal(statusMessage(summary), 'Running without errors since 2026-11-14T17:32:07.000Z · tools not listed yet');
 });
+
+test('a server in its install phase is shown as installing', () => {
+  const summary = summarizeServerStatus({ ...base, connected: false, storedStatus: 'installing', updatedAt: '2026-12-03T10:00:00.000Z' });
+  assert.equal(summary.state, 'installing');
+  assert.equal(summary.since, '2026-12-03T10:00:00.000Z');
+  assert.match(statusMessage(summary), /^Installing/);
+});

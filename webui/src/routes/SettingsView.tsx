@@ -4027,16 +4027,18 @@ function McpServerSection({
     [onProcessesUpdate, t]
   );
 
-  const loadServerConfigs = useCallback(async () => {
-    setConfigsLoading(true);
-    setConfigsError('');
+  const loadServerConfigs = useCallback(async (silent = false) => {
+    if (!silent) {
+      setConfigsLoading(true);
+      setConfigsError('');
+    }
     try {
       const response = await listServerConfigs();
       setServerConfigs(response?.configs ?? []);
     } catch (err) {
-      setConfigsError(localizeError(err, t, 'mcp.configsLoadError'));
+      if (!silent) setConfigsError(localizeError(err, t, 'mcp.configsLoadError'));
     } finally {
-      setConfigsLoading(false);
+      if (!silent) setConfigsLoading(false);
     }
   }, [t]);
 
@@ -4051,6 +4053,17 @@ function McpServerSection({
   useEffect(() => {
     void loadServerConfigs();
   }, [loadServerConfigs]);
+
+  // While a server installs or starts, its stored status changes without a
+  // click: reload it until every server has settled.
+  const configsSettling =
+    (configActionLoading?.startsWith('start:') ?? false) ||
+    serverConfigs.some((config) => config.status === 'installing' || config.status === 'pending');
+  useEffect(() => {
+    if (!configsSettling) return;
+    const interval = setInterval(() => void loadServerConfigs(true), 5000);
+    return () => clearInterval(interval);
+  }, [configsSettling, loadServerConfigs]);
 
   useEffect(() => {
     if (configDraft !== defaultConfig) {
@@ -4093,7 +4106,7 @@ function McpServerSection({
       const status =
         process?.status ??
         sidebarStatus?.status ??
-        (process ? process.status : 'stopped');
+        (config.status === 'installing' || config.status === 'pending' ? config.status : 'stopped');
       const startedAt = process?.startedAt ?? config.last_started_at ?? null;
       const stoppedAt = config.last_stopped_at ?? null;
       const exitCode =
@@ -4161,6 +4174,8 @@ function McpServerSection({
         return { label: t('status.starting', { ns: 'admin' }), variant: 'info' as const };
       case 'pending':
         return { label: t('status.pending', { ns: 'admin' }), variant: 'info' as const };
+      case 'installing':
+        return { label: t('status.installing', { ns: 'admin' }), variant: 'info' as const };
       case 'failed':
         return { label: t('error', { ns: 'common' }), variant: 'danger' as const };
       case 'exited':
@@ -4406,6 +4421,7 @@ function McpServerSection({
           : [];
         setWarnings(warningTexts);
         await refreshProcesses(true);
+        await loadServerConfigs(true);
       } catch (err) {
         setWarnings([]);
         setError(localizeError(err, t, 'common:error'));
@@ -4413,7 +4429,7 @@ function McpServerSection({
         setConfigActionLoading(null);
       }
     },
-    [refreshProcesses, t]
+    [refreshProcesses, loadServerConfigs, t]
   );
 
   const handleStopServer = useCallback(

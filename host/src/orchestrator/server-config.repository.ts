@@ -41,6 +41,8 @@ export interface McpServerConfigRecord {
   log_excerpt?: string | null;
   /** When log_excerpt was written. */
   log_excerpt_at?: string | null;
+  /** When the stored status last changed (installing, pending, …). */
+  status_updated_at?: string | null;
   /** Newest first, at most 20. */
   recent_events?: ServerEvent[];
 }
@@ -52,7 +54,7 @@ export interface UpsertServerConfigParams {
   autoStart?: boolean;
 }
 
-export type ServerStatusState = 'pending' | 'running' | 'failed' | 'stopped';
+export type ServerStatusState = 'pending' | 'installing' | 'running' | 'failed' | 'stopped';
 
 export interface ServerStatusUpdateParams {
   name: string;
@@ -83,7 +85,8 @@ function mapRow(row: any): McpServerConfigRecord {
     exit_code: row.exit_code ?? null,
     signal: row.signal ?? null,
     log_excerpt: row.log_excerpt ?? null,
-    log_excerpt_at: row.log_excerpt_at ? new Date(row.log_excerpt_at).toISOString() : null
+    log_excerpt_at: row.log_excerpt_at ? new Date(row.log_excerpt_at).toISOString() : null,
+    status_updated_at: row.status_updated_at ? new Date(row.status_updated_at).toISOString() : null
   };
 }
 
@@ -97,7 +100,8 @@ export async function listServerConfigs(db: Queryable): Promise<McpServerConfigR
         st.exit_code,
         st.signal,
         st.log_excerpt,
-        st.log_excerpt_at
+        st.log_excerpt_at,
+        st.updated_at AS status_updated_at
      FROM app.mcp_server_configs cfg
      LEFT JOIN app.mcp_server_status st ON st.name = cfg.name
      ORDER BY cfg.name ASC`
@@ -188,7 +192,8 @@ export async function getServerConfigsMap(
         st.exit_code,
         st.signal,
         st.log_excerpt,
-        st.log_excerpt_at
+        st.log_excerpt_at,
+        st.updated_at AS status_updated_at
      FROM app.mcp_server_configs cfg
      LEFT JOIN app.mcp_server_status st ON st.name = cfg.name
      WHERE cfg.name = ANY($1::text[])`,

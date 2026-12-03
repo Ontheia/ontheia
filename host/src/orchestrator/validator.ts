@@ -299,7 +299,7 @@ function validatePackageSpec(
 // them the value was taken for the package: `--overrides file.txt` was
 // refused as package "file.txt", and `--with mcp<2 postgres-mcp` checked
 // "mcp<2" instead of postgres-mcp. The `--opt=value` form needs no entry.
-const UVX_FLAGS_WITH_VALUES = new Set([
+export const UVX_FLAGS_WITH_VALUES = new Set([
   '--from', '--with', '-w', '--with-editable', '--with-requirements',
   '--python', '-p', '--index', '--default-index', '--index-url', '-i', '--extra-index-url',
   '--find-links', '-f', '--index-strategy', '--keyring-provider', '--allow-insecure-host',
@@ -369,7 +369,7 @@ function hasHostOption(args: string[], flags: string[]): boolean {
   );
 }
 
-function findDockerImage(args: string[]): string | null {
+export function findDockerImage(args: string[]): string | null {
   const flagsWithValues = DOCKER_RUN_FLAGS_WITH_VALUES;
 
   for (let i = 0; i < args.length; i += 1) {

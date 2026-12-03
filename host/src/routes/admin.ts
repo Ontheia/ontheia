@@ -393,7 +393,8 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
           lastStoppedAt: config.last_stopped_at,
           logExcerpt: config.log_excerpt,
           logExcerptAt: config.log_excerpt_at,
-          updatedAt: config.updated_at,
+          // Since when installing/starting: the status change, not the config save.
+          updatedAt: config.status_updated_at ?? config.updated_at,
           autoStart: config.auto_start,
           recentEvents: config.recent_events ?? []
         });

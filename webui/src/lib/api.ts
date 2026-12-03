@@ -128,7 +128,7 @@ export type McpServerConfig = {
   updated_at: string;
   last_validated_at: string;
   auto_start: boolean;
-  status?: 'pending' | 'running' | 'failed' | 'stopped' | null;
+  status?: 'pending' | 'installing' | 'running' | 'failed' | 'stopped' | null;
   last_started_at?: string | null;
   last_stopped_at?: string | null;
   exit_code?: number | null;
@@ -150,7 +150,7 @@ export type McpServerEvent = {
 };
 
 export type McpServerStatusSummary = {
-  state: 'running' | 'running_no_tools' | 'failed' | 'stopped' | 'starting' | 'never_started';
+  state: 'running' | 'running_no_tools' | 'failed' | 'stopped' | 'starting' | 'installing' | 'never_started';
   since: string | null;
   tool_count: number | null;
   error: string | null;

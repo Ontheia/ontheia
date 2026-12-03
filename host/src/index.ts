@@ -185,6 +185,21 @@ const orchestrator = new OrchestratorService(
     dockerHost: config.rootlessDockerHost,
     dockerNetworkName: config.dockerNetworkName,
     requireRootlessDocker: config.requireRootlessDocker,
+    // Install phase only where it is needed: no successful start since the
+    // configuration last changed (new servers too), or the last start failed.
+    installCheck: async (name) => {
+      const result = await dbPool.query(
+        `SELECT
+           NOT EXISTS (SELECT 1 FROM app.mcp_server_events e
+                        WHERE e.name = c.name AND e.kind = 'start_ok' AND e.at >= c.updated_at)
+           OR COALESCE((SELECT e.kind FROM app.mcp_server_events e
+                         WHERE e.name = c.name ORDER BY e.at DESC, e.id DESC LIMIT 1) = 'start_failed', false)
+           AS needed
+         FROM app.mcp_server_configs c WHERE c.name = $1`,
+        [name]
+      );
+      return result.rows.length === 0 ? true : Boolean(result.rows[0].needed);
+    },
     statusUpdater: async (update) => {
       try {
         await updateServerStatus(dbPool, update);

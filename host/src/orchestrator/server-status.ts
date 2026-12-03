@@ -38,7 +38,7 @@ export type ServerEvent = {
   tool_count: number | null;
 };
 
-export type ServerStatusState = 'running' | 'running_no_tools' | 'failed' | 'stopped' | 'starting' | 'never_started';
+export type ServerStatusState = 'running' | 'running_no_tools' | 'failed' | 'stopped' | 'starting' | 'installing' | 'never_started';
 
 export type ServerStatusSummary = {
   state: ServerStatusState;
@@ -99,6 +99,9 @@ export function summarizeServerStatus(input: {
       tool_count: tools
     };
   }
+  if (input.storedStatus === 'installing') {
+    return { ...base, state: 'installing', since: input.updatedAt ?? null };
+  }
   if (input.storedStatus === 'pending') {
     return { ...base, state: 'starting', since: input.updatedAt ?? null };
   }
@@ -131,6 +134,8 @@ export function statusMessage(summary: ServerStatusSummary): string {
       return `Start failed${summary.since ? ` at ${summary.since}` : ''}${summary.error ? `: ${summary.error}` : ''}`;
     case 'starting':
       return 'Starting';
+    case 'installing':
+      return `Installing (package or image download) since${at || ' an unknown time'}`;
     case 'never_started':
       return summary.auto_start ? 'Not started yet' : 'Not started (auto-start off)';
     default:
