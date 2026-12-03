@@ -6,9 +6,16 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ---
 
-## Current: v0.11.x — Prebuilt Images
+## Current: v0.12.x — Push Notifications & Reliable MCP Startup
 
-Installing and updating pull ready-made images instead of building them on your machine. Shipped with 0.11.0:
+Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.0:
+
+- **Push notifications via ntfy** — when a schedule or a trigger writes to your inbox, Ontheia sends a short message through [ntfy](https://ntfy.sh); tapping it opens the inbox. The admin sets the ntfy server and the web UI address, each user subscribes to an own topic. Each schedule and trigger chooses which entries notify: approvals and errors by default, results on request. Messages carry the entry title and the tool name, never arguments or results.
+- **MCP servers install before they start** — the host fetches the package (`npx`, `uvx`) or pulls a missing image (`docker run`) before connecting, with its own 15-minute limit and an "Installing" status in the admin list. It runs only for new or changed configurations and after a failed start, so a normal restart stays fast. `scripts/warmup-mcp.sh` is gone.
+- **The connect timeout applies** — `MCP_CLIENT_CONNECT_TIMEOUT_MS` was cut to 60 seconds by the MCP SDK; it now holds, with a default of 5 minutes. Servers start four at a time instead of one after another.
+- **"Restart needed"** — a running server whose saved configuration changed is marked in the admin list until it is restarted.
+
+Shipped with 0.11.0:
 
 - **Images on GHCR** — `ghcr.io/ontheia/ontheia-host` and `ontheia-webui`, built in CI for every release, for `linux/amd64` and `linux/arm64`, with a provenance attestation. A fresh install no longer depends on apt and npm mirrors during its build.
 - **Updates follow releases** — the installer and `scripts/update.sh` switch the checkout to the latest published release and pull its images, instead of following `main` and building. Building locally stays one line in `.env` away (`docker-compose.build.yml`), or `--build` at install.
@@ -116,7 +123,7 @@ Focus now: stability, packaging, and community foundation.
 
 ---
 
-## Near-term (v0.11.x)
+## Near-term (v0.12.x)
 
 | Feature | Description |
 |---|---|
@@ -124,12 +131,12 @@ Focus now: stability, packaging, and community foundation.
 
 ---
 
-## Mid-term (v0.12+)
+## Mid-term (v0.13+)
 
 | Feature | Description |
 |---|---|
 | **Bulk Ingest: More Formats** | Extend document ingestion beyond MD and PDF: HTML, DOCX, PPTX, CSV, XLSX |
-| **Notifications** | Notify via external channels (mail, messenger, push) when runs complete, fail or wait for approval — beyond the in-app inbox |
+| **More Notification Channels** | Mail and messenger next to the shipped ntfy push notifications |
 | **Cost Tracking** | Cost calculation per provider/model on top of the shipped per-run token usage, with usage dashboard |
 | **Voice (TTS / STT)** | Speech input and output in chat — provider infrastructure already prepared |
 | **Rate Limits per User** | Admins can set token and request limits per user |
