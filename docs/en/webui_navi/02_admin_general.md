@@ -72,6 +72,18 @@
 
 ---
 
+## Section: Push Notifications
+
+| Field | Type | Description |
+| --- | --- | --- |
+| Allow push notifications | Switch | Default: off. Lets users receive new inbox entries as ntfy messages. |
+| ntfy server | Text | Default: `https://ntfy.sh`. Users cannot choose a different server. |
+| Web UI address | Text | Base of the link in a message (`<address>/inbox`). Pre-filled with the address the page was opened under; warns about `localhost`. Empty: no link. |
+
+> Saved with the global **[Apply settings]** button. Details: [Push Notifications](/en/automation/04_push_notifications/).
+
+---
+
 ## Section: Message of the Day
 
 | Field | Type | Description |

@@ -72,6 +72,18 @@
 
 ---
 
+## Abschnitt: Push-Benachrichtigungen
+
+| Feld | Typ | Beschreibung |
+| --- | --- | --- |
+| Push-Benachrichtigungen erlauben | Schalter | Standard: aus. Benutzer können neue Einträge im Posteingang als ntfy-Nachricht bekommen. |
+| ntfy-Server | Text | Standard: `https://ntfy.sh`. Benutzer können keinen anderen Server wählen. |
+| Adresse der Web-UI | Text | Basis des Links in einer Nachricht (`<Adresse>/inbox`). Vorbelegt mit der Adresse, unter der die Seite geöffnet wurde; warnt bei `localhost`. Leer: kein Link. |
+
+> Wird mit dem globalen Button **[Einstellungen übernehmen]** gespeichert. Details: [Push-Benachrichtigungen](/de/automation/04_push_notifications/).
+
+---
+
 ## Abschnitt: Nachricht des Tages
 
 | Feld | Typ | Beschreibung |

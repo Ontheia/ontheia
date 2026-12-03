@@ -187,6 +187,20 @@ An approval of a background run can still be answered through `POST /runs/:id/to
 
 ---
 
+## Push Notifications
+
+New inbox entries as ntfy messages. Concept: [Push Notifications](/en/automation/04_push_notifications/). Which kinds send a message is the field `push_kinds` of a cron job (`/api/cron`) or trigger (`/api/triggers`): an array of `approval`, `error`, `result`, default `["approval", "error"]`; anything else gives `400 invalid_push_kinds`.
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `GET` | `/admin/notifications` | Admin. `{ enabled, serverUrl, webUrl }`. |
+| `PUT` | `/admin/notifications` | Admin. Body: `{ enabled, serverUrl, webUrl }`. Both addresses must be http(s) without credentials, query or fragment (`400 invalid_server_url` / `invalid_web_url`). Empty `webUrl`: no link. |
+| `GET` | `/user/notifications` | Own settings: `{ available, serverUrl, webUrlSet, topic, tokenSet }`. The token is never returned. |
+| `PUT` | `/user/notifications` | Body: `{ topic?, token? }`. A string sets, `""` clears, a missing field keeps. `400 invalid_topic` / `invalid_token`. |
+| `POST` | `/user/notifications/test` | Sends a test message. `{ ok: true }` or `{ ok: false, error, status? }` with `error` = `push_disabled`, `topic_missing`, `rate_limited`, `server_rejected`, `server_unreachable`. |
+
+---
+
 ## Skills
 
 Reusable capability modules that extend agents with specialized knowledge and workflows. Skills are stored as `SKILL.md` files in `sources/skills/` and indexed into the database by the ScanService.

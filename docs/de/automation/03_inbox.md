@@ -57,6 +57,8 @@ Ein Eintrag kann abgelaufen sein, ohne dass du geantwortet hast:
 
 Hast du dem Browser Benachrichtigungen für Ontheia erlaubt, meldet er eine neue Freigabe. Ergebnisse von Zeitplan-Läufen mit **Ergebnis melden** melden sich wie bisher bei Abschluss.
 
+Aufs Handy können neue Einträge als Push-Nachricht über ntfy kommen; ein Tipp darauf öffnet den Posteingang. Siehe [Push-Benachrichtigungen](/de/automation/04_push_notifications/).
+
 ## Sichtbarkeit
 
 Jeder Benutzer sieht nur seine eigenen Einträge. Das gilt auch für Administratoren. Eine Freigabe kann nur der Besitzer des Laufs beantworten.

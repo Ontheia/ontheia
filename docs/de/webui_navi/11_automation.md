@@ -54,6 +54,7 @@ Button: **[Neuer Job]** — öffnet das Erstell-Modal.
 | Überlappung verhindern | Checkbox | | Falls aktiviert: geplanter Lauf wird übersprungen, wenn die vorherige Ausführung noch läuft. |
 | Ergebnis melden | Schalter | | Legt das Ergebnis jedes Laufs in den [Posteingang](/de/webui_navi/16_inbox/). Mit aktivierten Desktop-Benachrichtigungen kommt zusätzlich eine Browser-Benachrichtigung. Ein fehlgeschlagener Lauf landet in jedem Fall im Posteingang. |
 | Freigaben im Posteingang anfragen | Schalter | | Aus (Standard): Der Job genehmigt sich jeden Tool-Aufruf selbst. An: Jeder Tool-Aufruf wartet im Posteingang auf eine Antwort, außer bei Tools, die der Agent immer nutzen darf. |
+| Push-Benachrichtigung bei | Schalter | | **Freigabe** (Standard: an) · **Fehler** (an) · **Ergebnis** (aus). Welche Posteingangs-Einträge dieses Jobs eine [Push-Nachricht](/de/automation/04_push_notifications/) auslösen. Eine Art, die der Job nie erzeugt, ist gesperrt: Freigaben nur mit **Freigaben im Posteingang anfragen**, Ergebnisse nur mit **Ergebnis melden**. |
 
 Buttons: **[Speichern]** · **[Abbrechen]**
 
@@ -97,6 +98,7 @@ Sind Trigger für die Installation ausgeschaltet, steht ein Hinweis über der Li
 | Anweisung | Textarea | | Benutzernachricht an den Agenten. Platzhalter: `{{payload}}`, `{{payload.feld}}`, `{{name}}`, `{{timestamp}}`. Leer = der Agent bekommt die Daten mit der Bitte, sie gemäß seiner Aufgabe zu verarbeiten. |
 | Tool-Freigabe | Dropdown | ✓ | **Im Posteingang anfragen** (Standard) · **Alle Tools erlauben** (mit Warnhinweis) · **Keine Tools**. |
 | Im Posteingang melden | Dropdown | ✓ | **Jedes Ergebnis** (Standard) · **Nur Fehler** · **Nichts**. |
+| Push-Benachrichtigung bei | Schalter | | **Freigabe** (Standard: an) · **Fehler** (an) · **Ergebnis** (aus). Welche Posteingangs-Einträge dieses Triggers eine [Push-Nachricht](/de/automation/04_push_notifications/) auslösen. Gesperrt, wenn der Trigger diese Art nie erzeugt: Freigaben nur mit **Im Posteingang anfragen**, Fehler nicht bei **Nichts**, Ergebnisse nur bei **Jedes Ergebnis**. |
 | Ausgabe-Chat | Dropdown | | „Neuer Chat pro Lauf" (Standard) oder ein bestehender Chat, in dem alle Läufe fortgesetzt werden. Ein fester Chat passt nur, wenn die Ereignisse aufeinander aufbauen; siehe [Chat-Fortsetzung](/de/automation/01_overview/). |
 | Chat-Titel Vorlage | Text | | Titel des neu angelegten Chats. Platzhalter: `{{name}}`, `{{timestamp}}` und Felder der empfangenen Daten wie `{{payload.id}}`. Nur bei „Neuer Chat pro Lauf". |
 | Projekt für neue Chats | Dropdown | | Projekt, unter dem die Chats dieses Triggers abgelegt werden. Nur bei „Neuer Chat pro Lauf". |

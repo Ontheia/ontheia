@@ -57,6 +57,8 @@ An entry can have expired without your answer:
 
 If you have allowed notifications for Ontheia in the browser, it announces a new approval. Results of scheduled runs with **Report the result** announce themselves on completion as before.
 
+On the phone, new entries can arrive as a push message through ntfy; tapping it opens the inbox. See [Push Notifications](/en/automation/04_push_notifications/).
+
 ## Visibility
 
 Every user sees only their own entries. This also applies to administrators. An approval can only be answered by the owner of the run.

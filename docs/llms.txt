@@ -94,6 +94,7 @@ Tech stack: Node.js/TypeScript backend (Fastify), React/TypeScript frontend, Pos
 - [Overview](https://docs.ontheia.ai/en/automation/01_overview): Scheduled runs (cron and one-time jobs), agent-created schedules
 - [Triggers (Webhook)](https://docs.ontheia.ai/en/automation/02_triggers): Start an agent or chain from an incoming webhook; token, placeholders, limits, security
 - [Inbox](https://docs.ontheia.ai/en/automation/03_inbox): Tool approvals, results and errors of background runs
+- [Push Notifications](https://docs.ontheia.ai/en/automation/04_push_notifications): New inbox entries as ntfy push messages with a link to the inbox
 
 ## Observability
 - [Logging](https://docs.ontheia.ai/en/observability/01_logging): Log levels, log files, structured logging

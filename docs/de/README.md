@@ -53,6 +53,7 @@ Bildschirmweise Referenz aller Ansichten — nützlich beim Nachschlagen eines e
 - **[Cron-Jobs & Zeitpläne](./automation/01_overview.md):** Agenten-Workflows zeitgesteuert ausführen.
 - **[Trigger (Webhook)](./automation/02_triggers.md):** Läufe von anderen Systemen auslösen lassen.
 - **[Posteingang](./automation/03_inbox.md):** Freigaben, Ergebnisse und Fehler von Hintergrundläufen.
+- **[Push-Benachrichtigungen](./automation/04_push_notifications.md):** Neue Einträge im Posteingang per ntfy aufs Handy.
 
 ---
 

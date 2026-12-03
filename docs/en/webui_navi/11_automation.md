@@ -54,6 +54,7 @@ Button: **[New Job]** — opens the create modal.
 | Prevent Overlap | Checkbox | | If enabled: a scheduled run is skipped if the previous execution has not yet finished. |
 | Report the result | Switch | | Puts the result of every run into the [inbox](/en/webui_navi/16_inbox/). With desktop notifications enabled, a browser notification is sent as well. A failed run reaches the inbox either way. |
 | Ask for approvals in the inbox | Switch | | Off (default): the job approves every tool call itself. On: every tool call waits in the inbox for an answer, except for tools the agent is always allowed to use. |
+| Push notification on | Switches | | **Approval** (default: on) · **Error** (on) · **Result** (off). Which inbox entries of this job send a [push message](/en/automation/04_push_notifications/). A kind the job never creates is disabled: approvals only with **Ask for approvals in the inbox**, results only with **Report the result**. |
 
 Buttons: **[Save]** · **[Cancel]**
 
@@ -97,6 +98,7 @@ If triggers are switched off for the installation, a notice is shown above the l
 | Instruction | Textarea | | User message to the agent. Placeholders: `{{payload}}`, `{{payload.field}}`, `{{name}}`, `{{timestamp}}`. Empty = the agent receives the data with the request to handle it according to its task. |
 | Tool approval | Dropdown | ✓ | **Ask in the inbox** (default) · **Allow all tools** (with a warning) · **No tools**. |
 | Report to the inbox | Dropdown | ✓ | **Every result** (default) · **Errors only** · **Nothing**. |
+| Push notification on | Switches | | **Approval** (default: on) · **Error** (on) · **Result** (off). Which inbox entries of this trigger send a [push message](/en/automation/04_push_notifications/). Disabled when the trigger never creates that kind: approvals only with **Ask in the inbox**, errors not with **Nothing**, results only with **Every result**. |
 | Output chat | Dropdown | | "New chat per run" (default) or an existing chat that all runs continue. A fixed chat only fits when the events build on each other; see [Chat Continuation](/en/automation/01_overview/). |
 | Chat Title Template | Text | | Title of the newly created chat. Placeholders: `{{name}}`, `{{timestamp}}` and fields of the received data such as `{{payload.id}}`. Only with "New chat per run". |
 | Project for new chats | Dropdown | | Project the chats of this trigger are filed under. Only with "New chat per run". |

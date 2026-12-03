@@ -46,6 +46,19 @@ Button: **[Einstellungen übernehmen]**
 
 ---
 
+## Tab: Push-Benachrichtigungen
+
+| Feld | Typ | Beschreibung |
+| --- | --- | --- |
+| Topic | Text | Dein ntfy-Topic. **[Zufälliges Topic vorschlagen]** trägt ein schwer zu erratendes ein; der Kopier-Button kopiert es für die ntfy-App. |
+| Zugangstoken (optional) | Passwort | Nur für ntfy-Server mit Anmeldung. Nach dem Speichern nicht wieder sichtbar; **Gespeichertes Token entfernen** löscht es. |
+
+Bei welchen Einträgen eine Nachricht kommt, stellst du pro Cron-Job und Trigger ein (Automatisierung). Gespeichert wird mit dem globalen Button **[Einstellungen übernehmen]**. **[Testnachricht senden]** geht, sobald die Einstellungen übernommen sind. Hat der Admin Push-Benachrichtigungen nicht erlaubt, weist der Tab darauf hin.
+
+> Details: [Push-Benachrichtigungen](/de/automation/04_push_notifications/).
+
+---
+
 ## Tab: Benutzerkonto
 
 ### Profil

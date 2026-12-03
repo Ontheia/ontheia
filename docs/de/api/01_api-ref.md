@@ -187,6 +187,20 @@ Eine Freigabe eines Hintergrundlaufs lässt sich weiterhin auch über `POST /run
 
 ---
 
+## Push-Benachrichtigungen
+
+Neue Einträge im Posteingang als ntfy-Nachricht. Konzept: [Push-Benachrichtigungen](/de/automation/04_push_notifications/). Welche Arten eine Nachricht auslösen, steht im Feld `push_kinds` eines Cron-Jobs (`/api/cron`) oder Triggers (`/api/triggers`): ein Array aus `approval`, `error`, `result`, Standard `["approval", "error"]`; alles andere ergibt `400 invalid_push_kinds`.
+
+| Methode | Pfad | Beschreibung |
+| :--- | :--- | :--- |
+| `GET` | `/admin/notifications` | Admin. `{ enabled, serverUrl, webUrl }`. |
+| `PUT` | `/admin/notifications` | Admin. Body: `{ enabled, serverUrl, webUrl }`. Beide Adressen müssen http(s) sein, ohne Zugangsdaten, Query oder Fragment (`400 invalid_server_url` / `invalid_web_url`). Leere `webUrl`: kein Link. |
+| `GET` | `/user/notifications` | Eigene Einstellungen: `{ available, serverUrl, webUrlSet, topic, tokenSet }`. Das Token wird nie zurückgegeben. |
+| `PUT` | `/user/notifications` | Body: `{ topic?, token? }`. Ein String setzt, `""` löscht, ein fehlendes Feld behält. `400 invalid_topic` / `invalid_token`. |
+| `POST` | `/user/notifications/test` | Schickt eine Testnachricht. `{ ok: true }` oder `{ ok: false, error, status? }` mit `error` = `push_disabled`, `topic_missing`, `rate_limited`, `server_rejected`, `server_unreachable`. |
+
+---
+
 ## Skills
 
 Wiederverwendbare Fähigkeitsmodule, die Agenten mit spezialisierten Kenntnissen und Workflows erweitern. Skills werden als `SKILL.md`-Dateien unter `sources/skills/` gespeichert und vom ScanService in die Datenbank indiziert.

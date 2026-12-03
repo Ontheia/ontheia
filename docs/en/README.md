@@ -53,6 +53,7 @@ Screen-by-screen reference of every view — useful when looking up a single fie
 - **[Cron Jobs & Schedules](./automation/01_overview.md):** Run agent workflows on a schedule.
 - **[Triggers (Webhook)](./automation/02_triggers.md):** Let other systems start a run.
 - **[Inbox](./automation/03_inbox.md):** Approvals, results and errors of background runs.
+- **[Push Notifications](./automation/04_push_notifications.md):** New inbox entries on your phone via ntfy.
 
 ---
 

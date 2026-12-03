@@ -46,6 +46,19 @@ Button: **[Apply Settings]**
 
 ---
 
+## Tab: Push Notifications
+
+| Field | Type | Description |
+| --- | --- | --- |
+| Topic | Text | Your ntfy topic. **[Suggest a random topic]** fills in a hard-to-guess one; the copy button copies it for the ntfy app. |
+| Access token (optional) | Password | Only for ntfy servers with login. Never shown again after saving; **Remove stored token** clears it. |
+
+Which entries send a message is set per cron job and trigger (Automation). Saved with the global **[Apply settings]** button. **[Send test message]** works once the settings are applied. If the admin has not allowed push notifications, the tab says so.
+
+> Details: [Push Notifications](/en/automation/04_push_notifications/).
+
+---
+
 ## Tab: Account
 
 ### Profile
