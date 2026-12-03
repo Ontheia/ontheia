@@ -26,10 +26,10 @@ Ontheia unterstützt jeden **OpenAI-kompatiblen Inference-Server** — lokal ode
 | **DeepSeek** | OpenAI-kompatibel | [deepseek.com](https://deepseek.com) |
 | **OpenRouter** | OpenAI-kompatibel | [openrouter.ai](https://openrouter.ai) |
 | **Azure OpenAI** | OpenAI-kompatibel | [azure.microsoft.com](https://azure.microsoft.com/de-de/products/ai-services/openai-service) |
-| **Mistral AI** | OpenAI-kompatibel ⚠ | [mistral.ai](https://mistral.ai) |
+| **Mistral AI** | OpenAI-kompatibel (+ Responses) | [mistral.ai](https://mistral.ai) |
 | **Ollama Cloud** | OpenAI-kompatibel | [ollama.com](https://ollama.com) |
 
-> **⚠ Mistral AI — eingeschränkte Tool-Kompatibilität:** Chat und Completion funktionieren zuverlässig. Tool Calling ist nicht vollständig OpenAI-kompatibel — parallele Tool Calls und einige Formatdetails können zu Fehlern führen. Empfohlen: `mistral-large` oder `mistral-small`, andere Modelle unterstützen Tool Calling möglicherweise nicht.
+> **Mistral AI:** Getestet mit `mistral-large-4` über die Responses API (Modell-Einstellungen `chat_api: "responses"`, `reasoning_effort: "medium"`), einschließlich Tool-Aufrufen in Chats, Zeitplänen und Triggern. Siehe [Modelle](/de/admin/ai-provider/03_models/).
 
 ## Konfiguration in Ontheia
 
