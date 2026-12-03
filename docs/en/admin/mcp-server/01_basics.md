@@ -73,21 +73,20 @@ What the agent sees of it:
 
 ---
 
-## Package Caches & Warm-up for uvx/npx Servers
+## Package Caches & Installation for uvx/npx Servers
 
 MCP servers started via `uvx` or `npx` (e.g. `nextcloud-mcp-server`, `postgres-mcp`, `markdown2pdf-mcp`) are **not** baked into the Docker image — that would couple every image build to PyPI/npm availability. Instead, the first start downloads into the volume-mounted caches (`/root/.cache/uv`, `/root/.cache/npx`), which survive container recreation.
 
-**Starting.** The host waits up to `MCP_CLIENT_CONNECT_TIMEOUT_MS` (default 5 minutes) for a server to come up, a first download included. Servers start four at a time, at host start (auto-start) and when started by hand, so one slow download does not hold up the others.
+**Installation before the start.** Before the host starts such a server, it fetches its package without starting the server. For Docker servers it pulls a missing image with `docker pull`. Meanwhile the admin list of MCP servers shows **Installing**.
 
-For a server whose first download takes longer than that (large Python packages, slow connection), warm the cache once after configuring it:
+- **When:** for new servers, after every change of the configuration and after a failed start. Once a server has run with its current configuration, the installation is skipped and the auto-start stays fast.
+- **Time limit:** `MCP_INSTALL_TIMEOUT_MS`, default 15 minutes. A failed installation is tried a second time, a timed-out one is not. The server then shows **Error**, and the log excerpt holds the installation output.
+- **What is fetched:** the same as the start fetches, with all options (`--with`, `--python`, index …). Only the server itself does not start (`uvx … --from <package> python -c pass`, `npx --package <package> node -e …`).
+- **No installation** for servers with other commands (`python`, binaries, remote URL), Docker servers with `--pull=always`, and calls the host cannot take apart safely (e.g. `npx --no-install`). They start as before.
 
-```bash
-bash scripts/warmup-mcp.sh                              # known optional servers
-bash scripts/warmup-mcp.sh uvx nextcloud-mcp-server@0.85.1   # single uvx package
-bash scripts/warmup-mcp.sh npx markdown2pdf-mcp              # single npx package
-```
+**Starting.** The host then waits up to `MCP_CLIENT_CONNECT_TIMEOUT_MS` (default 5 minutes) for the server to come up. Servers start four at a time, at host start (auto-start) and when started by hand, so one slow download does not hold up the others.
 
 Server configuration recommendations:
-- **Pin versions** (e.g. `nextcloud-mcp-server@0.85.1`, `@upstash/context7-mcp@<version>`) so `uvx`/`npx` resolve from the cache instead of checking PyPI/npm on every start. Avoid `@latest`: it makes every start ask the registry and can bring in an untested new version while the system is running.
+- **Pin versions** (e.g. `nextcloud-mcp-server@0.85.1`, `@upstash/context7-mcp@<version>`) so `uvx`/`npx` resolve from the cache instead of checking PyPI/npm on every start. Changing the version changes the configuration and triggers the installation. Avoid `@latest`: it makes every start ask the registry and can bring in an untested new version while the system is running.
 - **Servers that need a browser** (Playwright) run best as a Docker server: the image brings the browser along, nothing is downloaded at start. See [Compatible MCP Servers](/en/getting-started/03_compatible-mcp-servers/).
 - For `markdown2pdf-mcp`: use `npx -y markdown2pdf-mcp` (not `npx --no-install`, which requires a global npm install).

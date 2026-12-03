@@ -30,8 +30,8 @@ RUN uv python install 3.13
 # Optional MCP servers (nextcloud-mcp-server, markdown2pdf-mcp, …) are NOT
 # baked into the image: that couples every build to PyPI/npm availability and
 # fails on network problems. Instead, the first uvx/npx start downloads at
-# runtime into the volume-mounted caches (/root/.cache/uv, /root/.cache/npx) —
-# pre-warm with scripts/warmup-mcp.sh, see docs/{de,en}/admin/mcp-server/01_basics.md.
+# runtime into the volume-mounted caches (/root/.cache/uv, /root/.cache/npx), in
+# the host's install phase, see docs/{de,en}/admin/mcp-server/01_basics.md.
 ENV PATH="/root/.local/bin:/root/.cargo/bin:${PATH}"
 # Source NVM from the mounted host path so CLI tools (claude, gemini) are found in
 # login shells. NVM_DIR comes from .env at runtime (docker-compose.yml mounts the

@@ -48,6 +48,7 @@ These variables control API access and browser security.
 | `ALLOWLIST_PACKAGES_PYPI_PATH` | Overrides the path to the PyPI package allowlist. |
 | `ALLOWLIST_PACKAGES_BUN_PATH` | Overrides the path to the Bun package allowlist. |
 | `ORCHESTRATOR_HARDENING_PATH` | Overrides the path to the hardening configuration (JSON). |
+| `MCP_INSTALL_TIMEOUT_MS` | Time limit of the installation before an MCP server starts (package or image download, ms). Default `900000` (15 minutes). |
 | `MCP_CLIENT_CONNECT_TIMEOUT_MS` | How long the host waits for an MCP server to come up, including a first `npx`/`uvx` download (ms). Default `300000` (5 minutes). |
 | `ALLOWLIST_CLI_COMMANDS_PATH` | Path to the cli-tools command allowlist (`allowlist.cli-commands`). Format per line: `command: description` or just `command`. Default: `config/allowlist.cli-commands` relative to `cli_server.py`. |
 | `COMMAND_TIMEOUT` | Timeout in seconds for individual shell commands executed by the cli-tools server. Default: `30`. |
