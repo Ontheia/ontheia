@@ -720,6 +720,7 @@ BRAVE_API_KEY=dein-key
     "ddg-search": {
       "command": "uvx",
       "args": [
+        "--with", "duckduckgo-mcp-server[browser]",
         "duckduckgo-mcp-server"
       ]
     }
@@ -727,9 +728,11 @@ BRAVE_API_KEY=dein-key
 }
 ```
 
-**Allowlist** (`config/allowlist.packages.pypi`): `duckduckgo-mcp-server`
+**Allowlist** (`config/allowlist.packages.pypi`): `duckduckgo-mcp-server`, `duckduckgo-mcp-server[browser]`
 
 > DuckDuckGo benötigt keinen API-Key — läuft ohne weitere Konfiguration.
+>
+> Das Extra `[browser]` ist nötig: DuckDuckGo sperrt den Standard-HTTP-Client anhand seines TLS-Fingerabdrucks und liefert dann keine Treffer. Mit dem Extra weicht der Server auf einen Client aus, der den TLS-Handshake von Chrome nachahmt (`curl_cffi`). Ohne das Extra enden Suchen oft mit „No results … bot detection“.
 
 </details>
 
