@@ -38,10 +38,11 @@ import {
   TooltipTrigger,
   TooltipContent
 } from '../components/ui/tooltip';
-import { changePasswordApi, deleteMyAccount, exportMyData, getUserAuditApi, listChains, updateProfileApi, updateUserSettingsApi, type UserSidebarLimitsPayload, type UserUiFlagsPayload } from '../lib/api';
+import { getUserPushSettings, type UserPushSettings, changePasswordApi, deleteMyAccount, exportMyData, getUserAuditApi, listChains, updateProfileApi, updateUserSettingsApi, type UserSidebarLimitsPayload, type UserUiFlagsPayload } from '../lib/api';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../components/ui/alert-dialog';
 import type { ChainEntry } from '../types/chains';
 import { copyText } from '../lib/clipboard';
+import { UserPushNotificationSection, saveUserPushDraft, userPushDraftChanged, userPushDraftFrom, type UserPushDraft } from '../components/PushNotificationSettings';
 import { localizeError } from '../lib/error-utils';
 
 type Preferences = {
@@ -52,7 +53,7 @@ type Preferences = {
 
 type PreferenceKey = keyof Preferences;
 
-type UserSectionId = 'general' | 'account' | 'info';
+type UserSectionId = 'general' | 'notifications' | 'account' | 'info';
 
 function SessionTokenCard() {
   const { t } = useTranslation(['sidebar']);
@@ -801,6 +802,19 @@ export function UserSettingsView() {
   const [lastPreferenceUpdate] = useState<string | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
+  // Push notifications: loaded once, saved by the central Apply button when changed.
+  const [pushInfo, setPushInfo] = useState<UserPushSettings | null>(null);
+  const [pushDraft, setPushDraft] = useState<UserPushDraft | null>(null);
+  const [pushLoadError, setPushLoadError] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
+  useEffect(() => {
+    getUserPushSettings()
+      .then((info) => {
+        setPushInfo(info);
+        setPushDraft(userPushDraftFrom(info));
+      })
+      .catch(() => setPushLoadError(true));
+  }, []);
 
   const USER_SECTIONS: Array<{
     id: UserSectionId;
@@ -811,6 +825,11 @@ export function UserSettingsView() {
       id: 'general',
       label: t('general'),
       description: t('generalDesc')
+    },
+    {
+      id: 'notifications',
+      label: t('push.section'),
+      description: t('push.sectionDesc')
     },
     {
       id: 'account',
@@ -1162,6 +1181,17 @@ const handleSaveSettings = useCallback(async () => {
       setPreferencesInCtx(preferences);
     }
 
+    if (pushInfo && pushDraft && userPushDraftChanged(pushDraft, pushInfo)) {
+      const result = await saveUserPushDraft(pushDraft);
+      if (!result.ok) {
+        setPushError(result.error);
+        throw new Error(t(`push.errors.${result.error}`, { defaultValue: t('push.errors.save') }));
+      }
+      setPushError(null);
+      setPushInfo(result.info);
+      setPushDraft(userPushDraftFrom(result.info));
+    }
+
     setHasChanges(false);
     setPreferencesStatus(t('allChangesSaved'));
   } catch (error: any) {
@@ -1172,6 +1202,8 @@ const handleSaveSettings = useCallback(async () => {
   }
 }, [
   t,
+  pushInfo,
+  pushDraft,
   preferences,
   defaultPrimary,
   defaultSecondary,
@@ -1359,6 +1391,19 @@ const handleSaveSettings = useCallback(async () => {
             onUiFlagsChange={handleUiFlagsChange}
           />
         );
+      case 'notifications':
+        return (
+          <UserPushNotificationSection
+            info={pushInfo}
+            loadError={pushLoadError}
+            draft={pushDraft}
+            error={pushError}
+            onChange={(next) => {
+              setPushDraft(next);
+              setHasChanges(true);
+            }}
+          />
+        );
       case 'account':
         return (
           <AccountSection
@@ -1442,6 +1487,10 @@ const handleSaveSettings = useCallback(async () => {
     handleAvatarRemove,
     handleDisplayNameChange,
     runtimeSettings.timezone,
+    pushInfo,
+    pushDraft,
+    pushLoadError,
+    pushError,
     t
   ]);
 

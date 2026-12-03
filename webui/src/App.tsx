@@ -326,7 +326,8 @@ function AuthenticatedApp() {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace />;
+    // Remember where the user wanted to go, e.g. /inbox from a push notification.
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   }
 
   if (requiresTos) {

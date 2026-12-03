@@ -21,7 +21,7 @@
  * or contact https://ontheia.ai
  */
 import { useEffect, useState } from "react"
-import { Navigate, useNavigate } from "react-router-dom"
+import { Navigate, useLocation, useNavigate } from "react-router-dom"
 import { useTranslation } from "react-i18next"
 
 import { LoginForm } from "@/components/login-form"
@@ -42,12 +42,18 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
+  // Only same-app paths: "/inbox" yes, "//evil.example" or "/login" no.
+  const from = (location.state as { from?: unknown } | null)?.from
+  const target = typeof from === "string" && from.startsWith("/") && !from.startsWith("//") && !from.startsWith("/login")
+    ? from
+    : "/chat"
 
   useEffect(() => {
     if (!loading && isAuthenticated) {
-      navigate("/chat", { replace: true })
+      navigate(target, { replace: true })
     }
-  }, [loading, isAuthenticated, navigate])
+  }, [loading, isAuthenticated, navigate, target])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -65,7 +71,7 @@ export function LoginPage() {
     setSubmitting(true)
     try {
       await login({ email, password })
-      navigate("/chat", { replace: true })
+      navigate(target, { replace: true })
     } catch (err: any) {
       setError(localizeError(err, t, "loginFailed"))
     } finally {
@@ -74,7 +80,7 @@ export function LoginPage() {
   }
 
   if (!loading && isAuthenticated) {
-    return <Navigate to="/chat" replace />
+    return <Navigate to={target} replace />
   }
 
   return (

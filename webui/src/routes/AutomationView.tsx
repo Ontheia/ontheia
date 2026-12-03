@@ -33,8 +33,10 @@ import {
   listChains,
   type CronJobEntry,
   type CronJobRunEntry,
+  type PushKind,
   listPromptTemplates
 } from '../lib/api';
+import { PushKindsField } from '../components/PushNotificationSettings';
 import { useChatSidebar } from '../context/chat-sidebar-context';
 import type { AgentDefinition } from '../types/agents';
 import type { ChainEntry } from '../types/chains';
@@ -574,6 +576,7 @@ function JobDialog({
   const [projectId, setProjectId] = useState('');
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [notify, setNotify] = useState(false);
+  const [pushKinds, setPushKinds] = useState<PushKind[]>(['approval', 'error']);
   const [approvalMode, setApprovalMode] = useState<'granted' | 'inbox'>('granted');
   const [preventOverlap, setPreventOverlap] = useState(true);
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
@@ -597,6 +600,7 @@ function JobDialog({
       setChatId(initialJob.chat_id || '');
       setProjectId(initialJob.project_id || '');
       setNotify(initialJob.notify ?? false);
+      setPushKinds(initialJob.push_kinds ?? ['approval', 'error']);
       setApprovalMode(initialJob.approval_mode === 'inbox' ? 'inbox' : 'granted');
       setPreventOverlap(initialJob.prevent_overlap ?? true);
     } else {
@@ -614,6 +618,7 @@ function JobDialog({
       setChatId('');
       setProjectId('');
       setNotify(false);
+      setPushKinds(['approval', 'error']);
       setPreventOverlap(true);
     }
   }, [initialJob, open]);
@@ -721,6 +726,7 @@ function JobDialog({
         chat_id: chatId || null,
         project_id: chatId ? null : (projectId || null),
         notify,
+        push_kinds: pushKinds,
         approval_mode: approvalMode,
         prevent_overlap: preventOverlap,
         active: initialJob ? initialJob.active : true
@@ -992,6 +998,12 @@ function JobDialog({
                 />
               </div>
             </div>
+
+            <PushKindsField
+              value={pushKinds}
+              onChange={setPushKinds}
+              creates={{ approval: approvalMode === 'inbox', error: true, result: notify }}
+            />
 
             <div className="settings-field">
               <div className="flex items-center justify-between">

@@ -1841,6 +1841,8 @@ export type CronJobEntry = {
   created_by_agent_id: string | null;
   schedule_depth: number;
   notify: boolean;
+  /** Kinds of inbox entries of this job that send a push message. */
+  push_kinds: PushKind[];
   /** 'granted' approves every tool call; 'inbox' applies the agent's settings and asks in the inbox. */
   approval_mode: 'granted' | 'inbox';
   prevent_overlap: boolean;
@@ -1944,6 +1946,7 @@ export function createCronJob(payload: {
   chat_id?: string | null;
   project_id?: string | null;
   notify?: boolean;
+  push_kinds?: PushKind[];
   approval_mode?: 'granted' | 'inbox';
   prevent_overlap?: boolean;
   active?: boolean;
@@ -1968,6 +1971,7 @@ export function updateCronJob(id: string, payload: {
   chat_id?: string | null;
   project_id?: string | null;
   notify?: boolean;
+  push_kinds?: PushKind[];
   approval_mode?: 'granted' | 'inbox';
   active?: boolean;
 }) {
@@ -2085,6 +2089,8 @@ export type TriggerEntry = {
   prompt_template: string;
   approval_mode: TriggerApprovalMode;
   inbox_result: TriggerInboxResult;
+  /** Kinds of inbox entries of this trigger that send a push message. */
+  push_kinds: PushKind[];
   chat_id: string | null;
   project_id: string | null;
   chat_title_template: string;
@@ -2113,7 +2119,7 @@ export type TriggerEventEntry = {
 };
 
 export type TriggerInput = Partial<Pick<TriggerEntry,
-  'name' | 'agent_id' | 'task_id' | 'chain_id' | 'prompt_template' | 'approval_mode' | 'inbox_result' |
+  'name' | 'agent_id' | 'task_id' | 'chain_id' | 'prompt_template' | 'approval_mode' | 'inbox_result' | 'push_kinds' |
   'chat_id' | 'project_id' | 'chat_title_template' | 'rate_limit_per_min' | 'overlap_mode' | 'active'>>;
 
 /** Address a sender posts to. The token goes into a header, never into this URL. */
@@ -2165,4 +2171,44 @@ export function listTriggerEvents(id: string) {
   return request(`/api/triggers/${encodeURIComponent(id)}/events`, { method: 'GET' }) as Promise<{
     events: TriggerEventEntry[];
   }>;
+}
+
+// --- Push notifications (ntfy) ---
+
+export type PushKind = 'approval' | 'error' | 'result';
+
+export type AdminPushSettings = { enabled: boolean; serverUrl: string; webUrl: string | null };
+
+export type UserPushSettings = {
+  /** Switched on by the admin. */
+  available: boolean;
+  serverUrl: string;
+  /** Without a web UI address, messages carry no link to the inbox. */
+  webUrlSet: boolean;
+  topic: string | null;
+  /** The token itself is never returned. */
+  tokenSet: boolean;
+};
+
+export function getAdminPushSettings() {
+  return request('/admin/notifications', { method: 'GET' }) as Promise<AdminPushSettings>;
+}
+
+export function updateAdminPushSettings(payload: { enabled: boolean; serverUrl: string; webUrl: string }) {
+  return request('/admin/notifications', { method: 'PUT', body: JSON.stringify(payload) }) as Promise<AdminPushSettings>;
+}
+
+export function getUserPushSettings() {
+  return request('/user/notifications', { method: 'GET' }) as Promise<UserPushSettings>;
+}
+
+/** `token`: a string sets it, "" clears it, leaving it out keeps the stored one. */
+export function updateUserPushSettings(payload: { topic?: string; token?: string }) {
+  return request('/user/notifications', { method: 'PUT', body: JSON.stringify(payload) }) as Promise<UserPushSettings>;
+}
+
+export function sendUserPushTest() {
+  return request('/user/notifications/test', { method: 'POST', body: '{}' }) as Promise<
+    { ok: true } | { ok: false; error: string; status?: number }
+  >;
 }

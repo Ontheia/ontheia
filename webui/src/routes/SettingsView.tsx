@@ -23,6 +23,7 @@
 import React, { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { AdminPushNotificationSection, loadAdminPushDraft, saveAdminPushDraft, type AdminPushDraft } from '../components/PushNotificationSettings';
 import { Info, ChevronDown, ChevronUp, Sparkles, Pencil, RefreshCw, Copy, Check, Trash2, FolderInput, Plus, Play, Square, Loader2, Eye, EyeOff, RotateCcw, BadgeCheck } from 'lucide-react';
 import { NamespaceTree } from '../components/NamespaceTree';
 import { TaskPromptHistory } from '../components/TaskPromptHistory';
@@ -818,6 +819,9 @@ function GeneralSection({
   maxToolCalls,
   maxToolResultChars,
   approvalTimeoutHours,
+  pushDraft,
+  pushError,
+  onPushChange,
   onRuntimeChange,
   onPromptOptimizerChange,
   onRollingSummaryChange,
@@ -833,6 +837,9 @@ function GeneralSection({
   maxToolCalls: string;
   maxToolResultChars: string;
   approvalTimeoutHours: string;
+  pushDraft: AdminPushDraft | null;
+  pushError: string | null;
+  onPushChange: (value: AdminPushDraft) => void;
   onRuntimeChange: (patch: Partial<typeof runtimeSettings>) => void;
   onPromptOptimizerChange: (value: { providerId: string | null; modelId: string | null }) => void;
   onRollingSummaryChange: (value: { providerId: string | null; modelId: string | null; thresholdTokens: number; maxMessages: number }) => void;
@@ -1220,6 +1227,15 @@ function GeneralSection({
           </label>
         </div>
       </div>
+
+      <AdminPushNotificationSection
+        value={pushDraft}
+        error={pushError}
+        onChange={(value) => {
+          onPushChange(value);
+          onHasChanges(true);
+        }}
+      />
 
       <div className="settings-section">
         <h3>{t('general.motd')}</h3>
@@ -9006,6 +9022,18 @@ export function SettingsView() {
   // Same pattern for the inbox approval wait (system setting, hours).
   const [approvalTimeoutHours, setApprovalTimeoutHours] = useState('');
   const approvalTimeoutInitialRef = useRef('');
+  // Push notifications (system setting): same Apply button, saved only when changed.
+  const [pushDraft, setPushDraft] = useState<AdminPushDraft | null>(null);
+  const pushStoredRef = useRef('');
+  const [pushError, setPushError] = useState<string | null>(null);
+  useEffect(() => {
+    loadAdminPushDraft()
+      .then(({ draft, stored }) => {
+        setPushDraft(draft);
+        pushStoredRef.current = JSON.stringify(stored);
+      })
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     getSystemSettingsAdmin()
       .then((rows) => {
@@ -9144,6 +9172,17 @@ export function SettingsView() {
         }
       }
 
+      if (pushDraft && JSON.stringify(pushDraft) !== pushStoredRef.current) {
+        const result = await saveAdminPushDraft(pushDraft);
+        if (!result.ok) {
+          setPushError(result.error);
+          throw new Error(`push settings: ${result.error}`);
+        }
+        setPushError(null);
+        pushStoredRef.current = JSON.stringify(result.stored);
+        setPushDraft(result.stored);
+      }
+
       setHasChanges(false);
     } catch (error) {
       console.error(t('general.settingsSaveError'), error);
@@ -9152,6 +9191,7 @@ export function SettingsView() {
     }
   }, [
     approvalTimeoutHours,
+    pushDraft,
     chainSteps,
     maxToolCalls,
     maxToolResultChars,
@@ -9315,6 +9355,9 @@ export function SettingsView() {
             maxToolCalls={maxToolCalls}
             maxToolResultChars={maxToolResultChars}
             approvalTimeoutHours={approvalTimeoutHours}
+            pushDraft={pushDraft}
+            pushError={pushError}
+            onPushChange={setPushDraft}
             onRuntimeChange={(patch) => configureRuntimeSettings(patch)}
             onPromptOptimizerChange={setPromptOptimizer}
             onRollingSummaryChange={setRollingSummary}

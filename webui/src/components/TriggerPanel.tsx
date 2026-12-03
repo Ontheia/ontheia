@@ -23,14 +23,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { PushKindsField } from './PushNotificationSettings';
 import {
   AlertCircle, AlertTriangle, Check, Copy, History, KeyRound, Loader2, MessageSquare, Pencil, Play, Trash2, Webhook, X
 } from 'lucide-react';
 import {
   cancelTriggerEvent, createTrigger, deleteTrigger, listChats, listProjects, listTriggerEvents, listTriggers,
   rotateTriggerToken, testTrigger, triggerHookUrl, updateTrigger,
-  type TriggerApprovalMode, type TriggerEntry, type TriggerEventEntry, type TriggerInboxResult, type TriggerOverlapMode
-} from '../lib/api';
+  type TriggerApprovalMode, type TriggerEntry, type TriggerEventEntry, type TriggerInboxResult, type TriggerOverlapMode, type PushKind } from '../lib/api';
 import type { AgentDefinition } from '../types/agents';
 import type { ChainEntry } from '../types/chains';
 import { AppSelect } from './AppSelect';
@@ -603,6 +603,7 @@ function TriggerDialog({ open, onOpenChange, agents, allChains, initial, onSaved
   const [prompt, setPrompt] = useState('');
   const [approvalMode, setApprovalMode] = useState<TriggerApprovalMode>('inbox');
   const [inboxResult, setInboxResult] = useState<TriggerInboxResult>('always');
+  const [pushKinds, setPushKinds] = useState<PushKind[]>(['approval', 'error']);
   const [rateLimit, setRateLimit] = useState('10');
   const [overlapMode, setOverlapMode] = useState<TriggerOverlapMode>('queue');
   const [chatId, setChatId] = useState('');
@@ -623,6 +624,7 @@ function TriggerDialog({ open, onOpenChange, agents, allChains, initial, onSaved
     setPrompt(initial?.prompt_template ?? '');
     setApprovalMode(initial?.approval_mode ?? 'inbox');
     setInboxResult(initial?.inbox_result ?? 'always');
+    setPushKinds(initial?.push_kinds ?? ['approval', 'error']);
     setRateLimit(String(initial?.rate_limit_per_min ?? 10));
     setOverlapMode(initial?.overlap_mode ?? 'queue');
     setChatId(initial?.chat_id ?? '');
@@ -685,6 +687,7 @@ function TriggerDialog({ open, onOpenChange, agents, allChains, initial, onSaved
         prompt_template: prompt,
         approval_mode: approvalMode,
         inbox_result: inboxResult,
+        push_kinds: pushKinds,
         rate_limit_per_min: rate,
         overlap_mode: overlapMode,
         chat_id: chatId || null,
@@ -792,6 +795,12 @@ function TriggerDialog({ open, onOpenChange, agents, allChains, initial, onSaved
               }))}
             />
           </div>
+
+          <PushKindsField
+            value={pushKinds}
+            onChange={setPushKinds}
+            creates={{ approval: approvalMode === 'inbox', error: inboxResult !== 'never', result: inboxResult === 'always' }}
+          />
 
           <div className="settings-field">
             <span>{t('chatTarget')}</span>

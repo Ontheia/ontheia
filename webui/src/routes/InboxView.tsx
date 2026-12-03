@@ -226,10 +226,29 @@ export function InboxView() {
                           )}
                           <span className="text-xs text-muted-foreground">{formatDate(item.created_at)}</span>
                         </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {item.chat_id && (
+                          <Link to={`/chat/${item.chat_id}`} className="btn-default btn-sm" title={t('openChat')} aria-label={t('openChat')}>
+                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="hidden sm:inline">{t('openChat')}</span>
+                          </Link>
+                        )}
+                        {isOpen && item.kind !== 'approval' && (
+                          <button type="button" className="btn-default btn-sm" onClick={() => void handleDone(item.id)} title={t('done')} aria-label={t('done')}>
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span className="hidden sm:inline">{t('done')}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {/* Content below the header row, over the full card width. */}
+                    {(item.kind === 'approval' || item.summary) && (
+                      <div className="min-w-0">
                         {item.kind === 'approval' ? (
                           <ApprovalDetails item={item} formatDate={formatDate} />
                         ) : item.summary && (
-                          <p className="text-sm text-foreground/80 mt-2 [overflow-wrap:anywhere] whitespace-pre-wrap">{item.summary}</p>
+                          <p className="text-sm text-foreground/80 [overflow-wrap:anywhere] whitespace-pre-wrap">{item.summary}</p>
                         )}
                         {isOpen && item.kind === 'approval' && (
                           <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -248,21 +267,7 @@ export function InboxView() {
                           </div>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {item.chat_id && (
-                          <Link to={`/chat/${item.chat_id}`} className="btn-default btn-sm" title={t('openChat')} aria-label={t('openChat')}>
-                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span className="hidden sm:inline">{t('openChat')}</span>
-                          </Link>
-                        )}
-                        {isOpen && item.kind !== 'approval' && (
-                          <button type="button" className="btn-default btn-sm" onClick={() => void handleDone(item.id)} title={t('done')} aria-label={t('done')}>
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span className="hidden sm:inline">{t('done')}</span>
-                          </button>
-                        )}
-                      </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}
@@ -298,7 +303,7 @@ function ApprovalDetails({ item, formatDate }: { item: InboxItem; formatDate: (i
     && !(typeof args === 'object' && Object.keys(args as object).length === 0);
 
   return (
-    <div className="mt-2 space-y-2">
+    <div className="space-y-2">
       <p className="text-sm text-foreground/80">
         {t('approval.wants')}:{' '}
         <span className="font-mono text-xs text-amber-200 [overflow-wrap:anywhere]">
