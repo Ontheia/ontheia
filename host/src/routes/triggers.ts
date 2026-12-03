@@ -23,6 +23,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { requireSession } from './security.js';
 import { isUuid, withRls } from './utils.js';
+import { DEFAULT_PUSH_KINDS, parsePushKinds } from '../runtime/push-notifier.js';
 import type { RouteContext } from './types.js';
 import {
   OVERLAP_MODES,
@@ -43,7 +44,7 @@ const PROMPT_MAX = 20_000;
 
 // The hash never leaves the host: a trigger is listed without it.
 const PUBLIC_COLUMNS = `id, user_id, name, agent_id, task_id, chain_id, prompt_template, approval_mode, inbox_result,
-  chat_id, project_id, chat_title_template, rate_limit_per_min, overlap_mode, active,
+  push_kinds, chat_id, project_id, chat_title_template, rate_limit_per_min, overlap_mode, active,
   last_triggered_at, last_error, created_at, updated_at`;
 
 function clientIp(request: FastifyRequest): string {
@@ -53,7 +54,7 @@ function clientIp(request: FastifyRequest): string {
 }
 
 type Fields = Partial<Pick<TriggerRow,
-  'name' | 'agent_id' | 'task_id' | 'chain_id' | 'prompt_template' | 'approval_mode' | 'inbox_result' |
+  'name' | 'agent_id' | 'task_id' | 'chain_id' | 'prompt_template' | 'approval_mode' | 'inbox_result' | 'push_kinds' |
   'chat_id' | 'project_id' | 'chat_title_template' | 'rate_limit_per_min' | 'overlap_mode' | 'active'>>;
 
 /** Reads the editable fields from a request body; returns an error code for the first invalid one. */
@@ -84,6 +85,11 @@ function parseFields(body: Record<string, unknown>, requireName: boolean): { fie
   if ('inbox_result' in body) {
     if (!INBOX_RESULTS.includes(body.inbox_result as never)) return { error: 'invalid_inbox_result' };
     fields.inbox_result = body.inbox_result as TriggerRow['inbox_result'];
+  }
+  if ('push_kinds' in body) {
+    const kinds = parsePushKinds(body.push_kinds);
+    if (!kinds) return { error: 'invalid_push_kinds' };
+    fields.push_kinds = kinds;
   }
   if ('chat_id' in body) {
     if (body.chat_id !== null && body.chat_id !== '' && typeof body.chat_id !== 'string') return { error: 'invalid_chat_id' };
@@ -217,8 +223,8 @@ export function registerTriggerRoutes(server: FastifyInstance, context: RouteCon
       const res = await client.query(
         `INSERT INTO app.triggers (user_id, name, token_hash, agent_id, task_id, chain_id, prompt_template,
                                    approval_mode, inbox_result, chat_id, chat_title_template,
-                                   rate_limit_per_min, overlap_mode, active, project_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+                                   rate_limit_per_min, overlap_mode, active, project_id, push_kinds)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
          RETURNING ${PUBLIC_COLUMNS}`,
         [
           owner.userId, f.name, hashTriggerToken(token),
@@ -226,7 +232,7 @@ export function registerTriggerRoutes(server: FastifyInstance, context: RouteCon
           f.approval_mode ?? 'inbox', f.inbox_result ?? 'always',
           f.chat_id ?? null, f.chat_title_template ?? 'Trigger: {{name}} [{{timestamp}}]',
           f.rate_limit_per_min ?? 10, f.overlap_mode ?? 'queue', f.active ?? true,
-          f.project_id ?? null
+          f.project_id ?? null, f.push_kinds ?? [...DEFAULT_PUSH_KINDS]
         ]
       );
       return res.rows[0];

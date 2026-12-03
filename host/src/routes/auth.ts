@@ -91,7 +91,12 @@ export async function persistUserSettings(db: Pool, userId: string, settings: an
     `INSERT INTO app.user_settings (user_id, settings, updated_at)
      VALUES ($1, $2::jsonb, now())
      ON CONFLICT (user_id)
-     DO UPDATE SET settings = EXCLUDED.settings,
+     DO UPDATE SET settings = EXCLUDED.settings
+                     -- Push settings are written only by their own route and never
+                     -- travel through the client: keep them on a full rewrite.
+                     || CASE WHEN app.user_settings.settings ? 'notifications'
+                             THEN jsonb_build_object('notifications', app.user_settings.settings->'notifications')
+                             ELSE '{}'::jsonb END,
                    updated_at = now()`,
     [userId, JSON.stringify(settings)]
   );

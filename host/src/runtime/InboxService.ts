@@ -28,6 +28,7 @@ import type { ToolApprovalWaiter } from '../routes/types.js';
 import { getSystemNumber } from './system-flags.js';
 import type { ApprovalWaiter } from './approval-clock.js';
 import type { RunEvent } from './types.js';
+import type { PushNotifier } from './push-notifier.js';
 
 /**
  * The inbox collects what a background run needs to put in front of its owner:
@@ -157,7 +158,7 @@ const ITEM_COLUMNS = `i.id, i.kind, i.status, i.run_id,
 export class InboxService {
   private log: FastifyBaseLogger;
 
-  constructor(private db: Pool, logger: FastifyBaseLogger) {
+  constructor(private db: Pool, logger: FastifyBaseLogger, private notifier?: PushNotifier) {
     this.log = logger.child({ component: 'InboxService' });
   }
 
@@ -187,6 +188,14 @@ export class InboxService {
         kind: item.kind,
         title: item.title,
         chat_id: item.chatId ?? null
+      });
+      this.notifier?.notifyInboxItem({
+        userId: item.userId,
+        kind: item.kind,
+        title: item.title,
+        payload: item.payload,
+        triggerType: item.triggerType,
+        triggerId: item.triggerId
       });
       return id;
     } catch (err) {

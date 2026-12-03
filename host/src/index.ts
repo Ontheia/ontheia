@@ -43,6 +43,7 @@ import { NullEmbeddingProvider } from './memory/provider.js';
 import { RunService } from './runtime/RunService.js';
 import { CronService } from './runtime/CronService.js';
 import { InboxService } from './runtime/InboxService.js';
+import { PushNotifier } from './runtime/push-notifier.js';
 import { closeOrphanedRuns } from './runtime/run-registry.js';
 import { TriggerService } from './runtime/TriggerService.js';
 import { SkillService } from './runtime/SkillService.js';
@@ -237,7 +238,8 @@ try {
 } catch (err) {
   server.log.error({ err }, 'Failed to close orphaned run logs');
 }
-const inboxService = new InboxService(dbPool, server.log);
+const pushNotifier = new PushNotifier(dbPool, server.log);
+const inboxService = new InboxService(dbPool, server.log, pushNotifier);
 await inboxService.expireOrphanedApprovals();
 const triggerService = new TriggerService(dbPool, runService, inboxService, server.log);
 await triggerService.start();
@@ -280,7 +282,7 @@ server.get('/metrics', async (request, reply) => {
 
 server.get('/health', async () => ({ status: 'ok', rootless: rootlessCheckOk }));
 
-await registerRoutes(server, orchestrator, dbPool, memoryAdapter, cronService, runService, config, skillService, inboxService, triggerService);
+await registerRoutes(server, orchestrator, dbPool, memoryAdapter, cronService, runService, config, skillService, inboxService, triggerService, pushNotifier);
 
 async function bootstrapAutoStartServers(attempt = 1, maxAttempts = 5) {
   try {

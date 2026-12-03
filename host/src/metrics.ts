@@ -32,6 +32,13 @@ export const runCounter = new client.Counter({
   registers: [registry]
 });
 
+export const pushNotificationCounter = new client.Counter({
+  name: 'ontheia_push_notifications_total',
+  help: 'Push notifications for inbox entries by outcome (sent, failed, dropped)',
+  labelNames: ['status'],
+  registers: [registry]
+});
+
 export const runLatency = new client.Histogram({
   name: 'mcp_run_latency_seconds',
   help: 'Duration of a run in seconds',

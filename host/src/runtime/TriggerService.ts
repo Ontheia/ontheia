@@ -279,6 +279,7 @@ export type TriggerRow = {
   prompt_template: string;
   approval_mode: 'inbox' | 'granted' | 'denied';
   inbox_result: 'always' | 'errors' | 'never';
+  push_kinds: Array<'approval' | 'error' | 'result'>;
   chat_id: string | null;
   project_id: string | null;
   chat_title_template: string;

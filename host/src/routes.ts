@@ -34,6 +34,8 @@ import { registerRunRoutes } from './routes/runs.js';
 import { registerCronRoutes } from './routes/cron.js';
 import { registerInboxRoutes } from './routes/inbox.js';
 import type { InboxService } from './runtime/InboxService.js';
+import { registerNotificationRoutes } from './routes/notifications.js';
+import type { PushNotifier } from './runtime/push-notifier.js';
 import { registerTriggerRoutes } from './routes/triggers.js';
 import type { TriggerService } from './runtime/TriggerService.js';
 import { registerPromptRoutes } from './routes/prompts.js';
@@ -60,7 +62,8 @@ export async function registerRoutes(
   config: ServiceConfig,
   skillService?: SkillService,
   inboxService?: InboxService,
-  triggerService?: TriggerService
+  triggerService?: TriggerService,
+  pushNotifier?: PushNotifier
 ) {
   const promptOptimizerChainId = process.env.PROMPT_OPTIMIZER_CHAIN_ID || process.env.VITE_PROMPT_OPTIMIZER_CHAIN_ID || '';
 
@@ -83,6 +86,7 @@ export async function registerRoutes(
   registerCronRoutes(server, { ...context, cronService });
   if (inboxService) registerInboxRoutes(server, { ...context, inboxService });
   if (triggerService) registerTriggerRoutes(server, { ...context, triggerService });
+  if (pushNotifier) registerNotificationRoutes(server, { ...context, pushNotifier });
   registerPromptRoutes(server, context);
   if (skillService) registerSkillRoutes(server, { ...context, skillService });
   registerArtifactRoutes(server, { ...context, skillService });

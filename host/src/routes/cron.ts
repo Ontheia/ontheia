@@ -27,6 +27,7 @@ import { requireSession } from './security.js';
 import { withRls, isUuid } from './utils.js';
 import { RouteContext } from './types.js';
 import { CronService } from '../runtime/CronService.js';
+import { DEFAULT_PUSH_KINDS, parsePushKinds } from '../runtime/push-notifier.js';
 import { loadGlobalRuntime } from './settings-utils.js';
 
 /**
@@ -101,11 +102,16 @@ export function registerCronRoutes(server: FastifyInstance, context: RouteContex
     const auth = await requireSession(db, request, reply);
     if (!auth) return;
     const body = request.body as any;
+    const pushKinds = 'push_kinds' in (body ?? {}) ? parsePushKinds(body.push_kinds) : [...DEFAULT_PUSH_KINDS];
+    if (!pushKinds) {
+      reply.code(400);
+      return { error: 'invalid_push_kinds' };
+    }
     try {
       const job = await withRls(db, auth.session.userId, auth.session.role, async (client) => {
         const res = await client.query(
-          `INSERT INTO app.cron_jobs (user_id, name, schedule, run_at, chat_title_template, agent_id, task_id, chain_id, prompt_template_id, prompt_text, chat_id, notify, active, prevent_overlap, approval_mode, project_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+          `INSERT INTO app.cron_jobs (user_id, name, schedule, run_at, chat_title_template, agent_id, task_id, chain_id, prompt_template_id, prompt_text, chat_id, notify, active, prevent_overlap, approval_mode, project_id, push_kinds)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
            RETURNING *`,
           [
             auth.session.userId, body.name,
@@ -116,7 +122,8 @@ export function registerCronRoutes(server: FastifyInstance, context: RouteContex
             body.chat_id || null, body.notify === true,
             body.active !== false, body.prevent_overlap !== false,
             body.approval_mode === 'inbox' ? 'inbox' : 'granted',
-            await ownProjectOrNull(client, auth.session.userId, body.project_id)
+            await ownProjectOrNull(client, auth.session.userId, body.project_id),
+            pushKinds
           ]
         );
         return res.rows[0];
@@ -134,6 +141,11 @@ export function registerCronRoutes(server: FastifyInstance, context: RouteContex
     if (!auth) return;
     const { id } = request.params as { id: string };
     const body = request.body as any;
+    const pushKinds = body && 'push_kinds' in body ? parsePushKinds(body.push_kinds) : undefined;
+    if (pushKinds === null) {
+      reply.code(400);
+      return { error: 'invalid_push_kinds' };
+    }
     try {
       const job = await withRls(db, auth.session.userId, auth.session.role, async (client) => {
         const updates: string[] = [];
@@ -152,6 +164,7 @@ export function registerCronRoutes(server: FastifyInstance, context: RouteContex
         if ('prompt_text' in body) { updates.push(`prompt_text = $${idx++}`); values.push(body.prompt_text || null); }
         if ('chat_id' in body) { updates.push(`chat_id = $${idx++}`); values.push(body.chat_id || null); }
         if ('notify' in body) { updates.push(`notify = $${idx++}`); values.push(body.notify === true); }
+        if (pushKinds) { updates.push(`push_kinds = $${idx++}`); values.push(pushKinds); }
         if ('project_id' in body) { updates.push(`project_id = $${idx++}`); values.push(await ownProjectOrNull(client, auth.session.userId, body.project_id)); }
         // eslint-disable-next-line no-useless-assignment -- uniform $${idx++} pattern; a field added below must not reuse the number
         if ('approval_mode' in body) { updates.push(`approval_mode = $${idx++}`); values.push(body.approval_mode === 'inbox' ? 'inbox' : 'granted'); }
