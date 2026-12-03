@@ -77,7 +77,9 @@ Was der Agent davon sieht:
 
 MCP-Server, die per `uvx` oder `npx` gestartet werden (z. B. `nextcloud-mcp-server`, `postgres-mcp`, `markdown2pdf-mcp`), sind **nicht** ins Docker-Image eingebaut — das würde jeden Image-Build an die Erreichbarkeit von PyPI/npm koppeln. Stattdessen lädt der erste Start in die volume-gemounteten Caches (`/root/.cache/uv`, `/root/.cache/npx`), die Container-Neuanlagen überleben.
 
-Damit der erste Start nicht in den Startup-Timeout läuft, nach dem Einrichten eines solchen Servers einmalig vorwärmen:
+**Start.** Der Host wartet bis zu `MCP_CLIENT_CONNECT_TIMEOUT_MS` (Standard 5 Minuten), bis ein Server bereit ist, einen ersten Download eingeschlossen. Server starten zu viert gleichzeitig, beim Start des Hosts (Autostart) wie beim Start von Hand. So hält ein langsamer Download die anderen nicht auf.
+
+Für einen Server, dessen erster Download länger dauert (große Python-Pakete, langsame Leitung), den Cache nach dem Einrichten einmalig vorwärmen:
 
 ```bash
 bash scripts/warmup-mcp.sh                              # bekannte optionale Server
@@ -86,5 +88,6 @@ bash scripts/warmup-mcp.sh npx markdown2pdf-mcp              # einzelnes npx-Pak
 ```
 
 Empfehlungen für die Server-Konfiguration:
-- **Versionen pinnen** (z. B. `nextcloud-mcp-server@0.85.1`), damit `uvx` aus dem Cache auflöst statt bei jedem Start PyPI zu prüfen.
+- **Versionen pinnen** (z. B. `nextcloud-mcp-server@0.85.1`, `@upstash/context7-mcp@<version>`), damit `uvx`/`npx` aus dem Cache auflösen statt bei jedem Start PyPI/npm zu fragen. `@latest` vermeiden: Damit fragt jeder Start die Registry, und mitten im Betrieb kann eine ungeprüfte neue Version kommen.
+- **Server, die einen Browser brauchen** (Playwright), laufen am besten als Docker-Server: Das Image bringt den Browser mit, beim Start wird nichts heruntergeladen. Siehe [Kompatible MCP-Server](/de/getting-started/03_compatible-mcp-servers/).
 - Für `markdown2pdf-mcp`: `npx -y markdown2pdf-mcp` verwenden (nicht `npx --no-install`, das eine globale npm-Installation voraussetzt).

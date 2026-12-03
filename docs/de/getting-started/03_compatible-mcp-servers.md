@@ -6,6 +6,8 @@ Die folgenden MCP-Server wurden mit Ontheia getestet und funktionieren out-of-th
 
 > **Hinweis:** Du verwendest einen MCP-Server der hier nicht aufgeführt ist und er funktioniert? Wir freuen uns über einen [Hinweis via GitHub](https://github.com/Ontheia/ontheia/discussions).
 
+> **Versionen:** Einige Beispiele nutzen der Kürze halber `@latest`. Im Betrieb besser eine Version festlegen (`paket@1.2.3`): Mit `@latest` fragt jeder Start die Registry, und es kann eine ungeprüfte Version kommen. Siehe [MCP-Grundlagen › Paket-Caches](/de/admin/mcp-server/01_basics/).
+
 ---
 
 ## Dokumente & Dateien
@@ -634,7 +636,7 @@ SLACK_BOT_TOKEN=xoxb-...
 | **exa-mcp-server** | KI-gestützte Websuche via Exa | [github.com/exa-labs/exa-mcp-server](https://github.com/exa-labs/exa-mcp-server) |
 | **duckduckgo-mcp-server** | Websuche via DuckDuckGo (ohne API-Key) | [github.com/nickclyde/duckduckgo-mcp-server](https://github.com/nickclyde/duckduckgo-mcp-server) |
 | **mcp_weather_server** | Wetterdaten abrufen | [github.com/isdaniel/mcp_weather_server](https://github.com/isdaniel/mcp_weather_server) |
-| **playwright-mcp** | Browser-Automatisierung und Web-Scraping | [github.com/microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) |
+| **Playwright MCP** | Browser-Automatisierung und Web-Scraping | [github.com/microsoft/playwright-mcp](https://github.com/microsoft/playwright-mcp) |
 | **Context7** | Aktuelle Bibliotheks-Dokumentation für Code-Agenten | [github.com/upstash/context7](https://github.com/upstash/context7) |
 
 <details>
@@ -752,28 +754,39 @@ BRAVE_API_KEY=dein-key
 </details>
 
 <details>
-<summary>⚙ playwright-mcp — Konfiguration</summary>
+<summary>⚙ Playwright MCP — Konfiguration</summary>
+
+**Empfohlen: als Docker-Server.** Das offizielle Image bringt Chromium (headless) mit, beim Start des Servers wird nichts heruntergeladen:
+
+```json
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--init", "mcr.microsoft.com/playwright/mcp"]
+    }
+  }
+}
+```
+
+**Allowlist** (`config/allowlist.images`): `mcr.microsoft.com/playwright/mcp`
+
+Das Image vorher einmal holen (`docker pull mcr.microsoft.com/playwright/mcp`), damit der erste Start nicht auf den Download wartet. Das Image unterstützt nur Chromium im Headless-Modus.
+
+**Alternative: per npx** mit dem npm-Paket `@playwright/mcp`. Playwright lädt dann beim ersten Einsatz seinen Browser (rund 700 MB) nach `~/.cache/ms-playwright`. Ohne Volume für dieses Verzeichnis wiederholt sich der Download nach jedem Container-Update:
 
 ```json
 {
   "mcpServers": {
     "playwright": {
       "command": "npx",
-      "args": [
-        "-y",
-        "playwright-mcp",
-        "--headless=new",
-        "--no-sandbox",
-        "--disable-dev-shm-usage"
-      ]
+      "args": ["-y", "@playwright/mcp@<version>", "--headless", "--browser", "chromium", "--no-sandbox"]
     }
   }
 }
 ```
 
-**Allowlist** (`config/allowlist.packages.npm`): `playwright-mcp`
-
-> `--no-sandbox` und `--disable-dev-shm-usage` sind in Docker-Umgebungen erforderlich. Playwright lädt beim ersten Start automatisch Browser-Binaries herunter — das kann einige Minuten dauern.
+**Allowlist** (`config/allowlist.packages.npm`): `@playwright/mcp`
 
 </details>
 

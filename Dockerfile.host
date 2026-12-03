@@ -11,7 +11,10 @@ RUN apt-get update && \
     echo "deb [arch=${ARCH} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/debian bookworm stable" > /etc/apt/sources.list.d/docker.list && \
     apt-get update && \
     apt-get install -y --no-install-recommends docker-ce-cli postgresql-client-16 && \
-    # Puppeteer/Chrome dependencies — needed for markdown2pdf-mcp running as npx subprocess.
+    # Chrome system libraries for MCP servers that start their own browser:
+    # markdown2pdf-mcp (Puppeteer) and Playwright MCP via npx. apt is not
+    # available at runtime (the host runs as "node"), so they live in the image.
+    # Not needed when Playwright runs as a Docker server (browser in its image).
     apt-get install -y --no-install-recommends \
     libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 \
     libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \

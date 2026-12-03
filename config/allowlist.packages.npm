@@ -16,5 +16,6 @@
 @modelcontextprotocol/server-postgres
 @modelcontextprotocol/server-puppeteer
 @modelcontextprotocol/server-sequential-thinking
+@playwright/mcp
 playwright-mcp
 playwright
