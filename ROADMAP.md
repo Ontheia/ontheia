@@ -8,7 +8,12 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ## Current: v0.12.x — Push Notifications & Reliable MCP Startup
 
-Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.0:
+Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.1:
+
+- **Readable approvals** — tool arguments in the inbox, the composer and the sidebar are listed one by one, with the real line breaks of an email body instead of escaped JSON.
+- **Tasks inherit the agent memory policy** — a new task no longer gets a policy of its own that silently replaced the agent's read namespaces. Migration V94 resets tasks that still carry that preset.
+
+Shipped with 0.12.0:
 
 - **Push notifications via ntfy** — when a schedule or a trigger writes to your inbox, Ontheia sends a short message through [ntfy](https://ntfy.sh); tapping it opens the inbox. The admin sets the ntfy server and the web UI address, each user subscribes to an own topic. Each schedule and trigger chooses which entries notify: approvals and errors by default, results on request. Messages carry the entry title and the tool name, never arguments or results.
 - **MCP servers install before they start** — the host fetches the package (`npx`, `uvx`) or pulls a missing image (`docker run`) before connecting, with its own 15-minute limit and an "Installing" status in the admin list. It runs only for new or changed configurations and after a failed start, so a normal restart stays fast. `scripts/warmup-mcp.sh` is gone.

@@ -54,10 +54,10 @@ curl -fsSL https://get.ontheia.ai | bash -s -- --build
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
-git checkout v0.12.0    # latest release, see https://github.com/Ontheia/ontheia/releases
+git checkout v0.12.1    # latest release, see https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
 # Edit .env — set FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL,
-# ONTHEIA_VERSION=0.12.0
+# ONTHEIA_VERSION=0.12.1
 docker compose up -d
 ```
 
