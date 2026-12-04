@@ -9252,25 +9252,9 @@ export function SettingsView() {
         context_prompt: task.contextPrompt ?? null,
         show_in_composer: task.showInComposer ?? true
       });
-      // Default Memory-Policy für neuen Task setzen (task-spezifischer Namespace)
-      try {
-        const taskNsTemplate = 'vector.user.${user_id}.task.${task_id}';
-        await updateTaskMemoryPolicy(created.id, {
-          read_namespaces: [taskNsTemplate],
-          tool_read_namespaces: null,
-          auto_read_enabled: null,
-          write_namespace: taskNsTemplate,
-          allow_write: true,
-          top_k: null,
-          min_score: null,
-          relative_cutoff: null,
-          allowed_write_namespaces: null,
-          allow_tool_write: false,
-          allow_tool_delete: false
-        });
-      } catch (error) {
-        console.warn(t('tasks.memoryPolicyError'), error);
-      }
+      // No memory policy of its own: a new task inherits the agent policy.
+      // A task policy overrides field by field, so a preset here would
+      // silently replace the agent's read namespaces.
       const nextTasks = [
         ...(agent.tasks ?? []),
         {
