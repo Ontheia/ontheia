@@ -29,6 +29,7 @@ import { INBOX_CHANGED_EVENT, INBOX_ITEM_EVENT } from '../hooks/use-inbox-count'
 import { Button } from '../components/ui/button';
 import { cn } from '../lib/utils';
 import { localizeError } from '../lib/error-utils';
+import { ToolArguments } from '../components/ToolArguments';
 
 const PAGE_SIZE = 50;
 
@@ -316,9 +317,16 @@ function ApprovalDetails({ item, formatDate }: { item: InboxItem; formatDate: (i
           {truncated && (
             <p className="mt-1 text-xs text-muted-foreground">{t('approval.argumentsTruncated', { chars: args?._chars })}</p>
           )}
-          <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-black/30 p-2 text-[0.7rem] text-amber-50/80 whitespace-pre-wrap break-all">
-            {truncated ? args?.preview : JSON.stringify(args, null, 2)}
-          </pre>
+          {truncated ? (
+            <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-black/30 p-2 text-[0.7rem] text-amber-50/80 whitespace-pre-wrap break-all">
+              {args?.preview}
+            </pre>
+          ) : (
+            <ToolArguments
+              args={args as Record<string, unknown>}
+              className="mt-1 max-h-96 overflow-auto rounded-lg bg-black/30 p-2 text-xs"
+            />
+          )}
         </details>
       )}
       {item.status === 'open' && payload.expires_at && (

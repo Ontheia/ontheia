@@ -103,6 +103,7 @@ import { PanelRightClose, PanelRightOpen, PanelLeftOpen, PanelLeftClose } from '
 import { copyText } from '@/lib/clipboard';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
+import { ToolArguments } from '@/components/ToolArguments';
 import {
   filterTemplates,
   insertAt,
@@ -2828,14 +2829,10 @@ export function ChatView({
                   )}
                 </p>
                 {currentPendingApproval.arguments && Object.keys(currentPendingApproval.arguments).length > 0 && (
-                  <div className="composer-approval-args max-h-32 overflow-y-auto bg-black/30 border border-white/5 p-2 rounded-md text-[11px] font-mono shadow-inner">
-                    {Object.entries(currentPendingApproval.arguments).map(([key, value]) => (
-                      <div key={key} className="flex gap-2 py-0.5 border-b border-white/5 last:border-0">
-                        <span className="text-primary/60 shrink-0">{key}:</span>
-                        <span className="text-foreground/90 break-all">{typeof value === 'object' ? JSON.stringify(value) : String(value)}</span>
-                      </div>
-                    ))}
-                  </div>
+                  <ToolArguments
+                    args={currentPendingApproval.arguments as Record<string, unknown>}
+                    className="composer-approval-args bg-black/30 border border-white/5 p-2 rounded-md text-xs shadow-inner"
+                  />
                 )}
               </div>
               <div className="composer-approval-actions flex flex-col gap-2 ml-6 min-w-[140px]">

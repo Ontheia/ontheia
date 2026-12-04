@@ -28,6 +28,7 @@ import { cn } from '@/lib/utils';
 import { useSecondarySidebar } from '@/context/secondary-sidebar-context';
 import { stopRun } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
+import { ToolArguments } from '@/components/ToolArguments';
 import {
   Tooltip,
   TooltipTrigger,
@@ -329,9 +330,10 @@ export function SidebarRight({ className }: { className?: string }) {
                     <span>{t('waiting')}</span>
                   </div>
                   {entry.arguments && (
-                    <pre className="mt-1 max-h-20 overflow-auto rounded-lg bg-black/30 p-2 text-[0.7rem] text-amber-50/80">
-                      {JSON.stringify(entry.arguments, null, 2)}
-                    </pre>
+                    <ToolArguments
+                      args={entry.arguments as Record<string, unknown>}
+                      className="mt-1 max-h-32 overflow-auto rounded-lg bg-black/30 p-2 text-[0.7rem] normal-case"
+                    />
                   )}
                 </li>
               ))}
