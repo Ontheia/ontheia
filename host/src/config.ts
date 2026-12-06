@@ -145,16 +145,50 @@ export function readAllowlist(filePath: string): string[] {
   return entries;
 }
 
-export function loadHardeningConfig(filePath: string): HardeningConfig | null {
+/**
+ * Hardening for MCP servers started with `docker run`, used when
+ * config/orchestrator.hardening.json is missing. The file is not shipped, so
+ * without these defaults a fresh installation started containers with no
+ * hardening at all. No network is set here: the compose network's name depends
+ * on the project directory, and a server talks to the host over stdio anyway.
+ */
+export const DEFAULT_HARDENING: HardeningConfig = {
+  defaults: {
+    readOnlyRootFilesystem: true,
+    tmpfs: { '/tmp': 'rw,nosuid,nodev,size=64m' },
+    resources: { cpus: 1, memory: '512m', pids: 256 },
+    capabilities: { drop: ['ALL'] },
+    securityOptions: ['no-new-privileges'],
+    allowedWritableVolumes: []
+  }
+};
+
+/**
+ * Reads the hardening file and lays it over DEFAULT_HARDENING key by key
+ * (`resources`, `tmpfs` and the other objects are replaced as a whole, not
+ * merged). A missing or unreadable file yields the defaults.
+ */
+export function loadHardeningConfig(filePath: string): HardeningConfig {
+  let raw: string;
   try {
-    const raw = readFileSync(filePath, 'utf-8');
+    raw = readFileSync(filePath, 'utf-8');
+  } catch (err: any) {
+    if (err?.code === 'ENOENT') {
+      logger.info({ filePath }, 'No hardening configuration file — using built-in hardening defaults');
+    } else {
+      logger.warn({ err, filePath }, 'Hardening configuration could not be read — using built-in hardening defaults');
+    }
+    return DEFAULT_HARDENING;
+  }
+  try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') {
       throw new Error('Hardening configuration is invalid.');
     }
-    return parsed as HardeningConfig;
+    const overrides = parsed.defaults && typeof parsed.defaults === 'object' ? parsed.defaults : {};
+    return { defaults: { ...DEFAULT_HARDENING.defaults, ...overrides } };
   } catch (err) {
-    logger.warn({ err, filePath }, 'Hardening configuration could not be read — using defaults');
-    return null;
+    logger.warn({ err, filePath }, 'Hardening configuration is invalid — using built-in hardening defaults');
+    return DEFAULT_HARDENING;
   }
 }

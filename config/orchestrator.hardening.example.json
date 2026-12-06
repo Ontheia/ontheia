@@ -1,0 +1,22 @@
+{
+  "defaults": {
+    "readOnlyRootFilesystem": true,
+    "tmpfs": {
+      "/tmp": "rw,nosuid,nodev,size=64m"
+    },
+    "resources": {
+      "cpus": 1,
+      "memory": "512m",
+      "pids": 256
+    },
+    "capabilities": {
+      "drop": [
+        "ALL"
+      ]
+    },
+    "securityOptions": [
+      "no-new-privileges"
+    ],
+    "allowedWritableVolumes": []
+  }
+}

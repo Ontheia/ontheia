@@ -25,7 +25,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { allowlistStamp, readAllowlist } from './config.js';
+import { DEFAULT_HARDENING, allowlistStamp, loadHardeningConfig, readAllowlist } from './config.js';
+import { buildPreview } from './orchestrator/preview.js';
 
 test('the allowlist stamp follows the .local file as well as the main file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'allowlist-'));
@@ -61,4 +62,34 @@ test('the allowlist stamp follows the .local file as well as the main file', () 
 
 test('a missing main allowlist is reported as such', () => {
   assert.equal(allowlistStamp(join(tmpdir(), 'no-such-allowlist-file')).mainMissing, true);
+});
+
+test('without a hardening file the built-in defaults apply', () => {
+  const hardening = loadHardeningConfig(join(tmpdir(), 'no-such-hardening-file.json'));
+  assert.deepEqual(hardening, DEFAULT_HARDENING);
+
+  const preview = buildPreview('demo', { command: 'docker', args: ['run', '--rm', '-i', 'example/mcp'] }, hardening);
+  const args = preview.args ?? [];
+  for (const flag of ['--read-only', '--tmpfs', '--cpus', '--memory', '--pids-limit', '--security-opt', '--cap-drop']) {
+    assert.ok(args.includes(flag), `${flag} missing in ${args.join(' ')}`);
+  }
+  assert.ok(!args.includes('--network'), 'the defaults must not pick a network');
+});
+
+test('a hardening file overrides the defaults key by key', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hardening-'));
+  try {
+    const file = join(dir, 'orchestrator.hardening.json');
+    writeFileSync(file, JSON.stringify({ defaults: { resources: { memory: '1g' }, network: { name: 'demo-net' } } }));
+    const hardening = loadHardeningConfig(file);
+    assert.deepEqual(hardening.defaults.resources, { memory: '1g' });
+    assert.equal(hardening.defaults.network?.name, 'demo-net');
+    assert.equal(hardening.defaults.readOnlyRootFilesystem, true);
+    assert.deepEqual(hardening.defaults.capabilities, { drop: ['ALL'] });
+
+    writeFileSync(file, '{ not json');
+    assert.deepEqual(loadHardeningConfig(file), DEFAULT_HARDENING);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
