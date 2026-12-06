@@ -30,7 +30,7 @@ In den **Allgemeinen Einstellungen** der Admin-Konsole kann der Registrierungspr
 
 ### Selbstregistrierung (Self-Signup)
 - **Aktiviert:** Neue Nutzer können sich über die `/signup` Seite registrieren.
-- **Deaktiviert:** Neue Konten können nur durch einen Administrator manuell angelegt werden.
+- **Deaktiviert:** Neue Konten können nur durch einen Administrator manuell angelegt werden. Das ist seit 0.12.4 die Vorgabe; frühere Versionen hatten die Selbstregistrierung eingeschaltet, das Update schaltet sie aus.
 
 ### Admin-Freigabe (Approval)
 Ist die Option "Admin-Freigabe erforderlich" aktiviert, erhalten neue Nutzer nach der Registrierung automatisch den Status `pending`. 

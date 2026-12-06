@@ -30,7 +30,7 @@ The registration process can be controlled in the **General Settings** of the Ad
 
 ### Self-Registration (Self-Signup)
 - **Enabled:** New users can register via the `/signup` page.
-- **Disabled:** New accounts can only be created manually by an administrator.
+- **Disabled:** New accounts can only be created manually by an administrator. This is the default since 0.12.4; earlier versions had self-registration enabled, and the update turns it off.
 
 ### Admin Approval
 If the "Admin Approval Required" option is enabled, new users automatically receive the status `pending` after registration. 

@@ -449,7 +449,7 @@ function UsersSection({
   });
 
   const [systemSettings, setSystemSettings] = useState({
-    allow_self_signup: true,
+    allow_self_signup: false,
     require_admin_approval: true
   });
 
@@ -479,7 +479,7 @@ function UsersSection({
           settings[item.key] = item.value;
         });
         setSystemSettings({
-          allow_self_signup: settings.allow_self_signup !== false,
+          allow_self_signup: settings.allow_self_signup === true,
           require_admin_approval: settings.require_admin_approval !== false
         });
       })

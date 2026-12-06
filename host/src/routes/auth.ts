@@ -150,6 +150,14 @@ export function registerAuthRoutes(server: FastifyInstance, context: RouteContex
 
   server.post('/auth/signup', async (request, reply) => {
     if (!checkAuthRateLimit(request, reply)) return;
+    // Checked first: with sign-up turned off, a request is refused as such and
+    // not answered with validation errors about its fields.
+    const allowSelfSignup = await getSystemSetting(db, 'allow_self_signup', false);
+    if (!allowSelfSignup) {
+      reply.code(403);
+      return { error: 'auth_signup_disabled', message: 'Self-registration is currently disabled.' };
+    }
+
     const body = request.body as Record<string, unknown> | undefined;
     const email = sanitizeEmail(body?.email);
     const name = typeof body?.name === 'string' && body.name.trim().length > 0 ? body.name.trim() : null;
@@ -162,12 +170,6 @@ export function registerAuthRoutes(server: FastifyInstance, context: RouteContex
     if (!password || password.length < 8) {
       reply.code(400);
       return { error: 'auth_password_invalid', message: 'Password must be at least 8 characters long.' };
-    }
-
-    const allowSelfSignup = await getSystemSetting(db, 'allow_self_signup', true);
-    if (!allowSelfSignup) {
-      reply.code(403);
-      return { error: 'auth_signup_disabled', message: 'Self-registration is currently disabled.' };
     }
 
     const requireApproval = await getSystemSetting(db, 'require_admin_approval', true);
