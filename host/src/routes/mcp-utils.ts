@@ -103,7 +103,9 @@ export const loadServerTools = async (
   userId?: string,
   agentSkills?: import('../runtime/SkillService.js').SkillRecord[],
   /** Resolved write namespaces from the agent's memory policy, for the tool hint. */
-  memoryWriteNamespaces?: string[]
+  memoryWriteNamespaces?: string[],
+  /** Told about each MCP server whose tools could not be listed (e.g. not running). */
+  onServerUnavailable?: (server: string, error: unknown) => void
 ): Promise<RunToolDefinition[]> => {
   if (!Array.isArray(serverNames) || serverNames.length === 0) {
     return [];
@@ -188,6 +190,7 @@ export const loadServerTools = async (
       }
     } catch (error) {
       if (logger) logger.warn({ err: error, server: serverName }, 'listTools failed');
+      onServerUnavailable?.(serverName, error);
     }
   }
   return resolved;

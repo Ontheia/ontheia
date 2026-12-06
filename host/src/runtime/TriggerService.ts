@@ -25,6 +25,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'crypto';
 import type { RunService } from './RunService.js';
 import type { InboxService } from './InboxService.js';
+import type { StartupGate } from './startup-gate.js';
 import { executeBackgroundRun, loadRunUser } from './background-run.js';
 import { buildAutomationSystemNote } from './automation-utils.js';
 import { getSystemFlag } from './system-flags.js';
@@ -225,7 +226,17 @@ export function decideAdmission(input: {
   userAtLimit: boolean;
   rateExhausted: boolean;
   queued: number;
+  /** MCP auto-start still running after a restart: nothing starts yet. */
+  notReady?: boolean;
 }): Admission {
+  // A call that arrives while the MCP servers are still starting waits in the
+  // queue instead of running without their tools. For `skip` it is not an
+  // overlap, so it waits too, folded into one.
+  if (input.notReady) {
+    if (input.mode === 'skip' || input.mode === 'coalesce') return { action: 'enqueue', replaceWaiting: true };
+    if (input.queued >= TRIGGER_QUEUE_MAX) return { action: 'reject', error: 'queue_full' };
+    return { action: 'enqueue', replaceWaiting: false };
+  }
   if (input.mode === 'skip') {
     if (input.rateExhausted) return { action: 'reject', error: 'rate_limited' };
     if (input.triggerRunning) return { action: 'skip', reason: 'overlap' };
@@ -310,6 +321,8 @@ export class TriggerService {
   private runningByUser = new Map<string, number>();
   private locks = new Map<string, Promise<unknown>>();
   private pumping = false;
+  /** False while the MCP auto-start after a restart is still running. */
+  private mcpReady = true;
   private pumpAgain = false;
   private pruneTimer: ReturnType<typeof setInterval>;
   private queueTimer: ReturnType<typeof setInterval> | null = null;
@@ -333,8 +346,18 @@ export class TriggerService {
    * Called once on start: closes what the previous process left behind and
    * starts working off the calls that are still waiting — those survive a restart.
    */
-  async start(): Promise<void> {
+  async start(mcpGate?: StartupGate): Promise<void> {
     await this.closeOrphanedEvents();
+    if (mcpGate && !mcpGate.isOpen) {
+      // Calls are accepted and queued meanwhile; the queue is worked off once
+      // the MCP auto-start is done (or has taken too long).
+      this.mcpReady = false;
+      void mcpGate.wait().then((done) => {
+        if (!done) this.log.warn('MCP auto-start not finished in time — trigger runs start anyway');
+        this.mcpReady = true;
+        this.schedulePump();
+      });
+    }
     this.queueTimer = setInterval(() => this.schedulePump(), TRIGGER_QUEUE_TICK_MS);
     this.queueTimer.unref?.();
     this.schedulePump();
@@ -440,6 +463,7 @@ export class TriggerService {
       const decision = decideAdmission({
         mode: trigger.overlap_mode,
         queued,
+        notReady: !this.mcpReady,
         ...this.capacity(trigger)
       });
 
@@ -618,6 +642,7 @@ export class TriggerService {
 
   private async pumpOnce(): Promise<void> {
     await this.expireStale();
+    if (!this.mcpReady) return;
     // Oldest waiting call first, so no trigger starves another of the same user.
     const triggers = await this.asSystem(async (client) => {
       const res = await client.query(

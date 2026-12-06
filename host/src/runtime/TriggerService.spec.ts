@@ -209,3 +209,15 @@ test('only an accepted call keeps its Idempotency-Key, so a retry after skipped 
     false
   );
 });
+
+test('while the MCP auto-start runs, every call waits in the queue', () => {
+  const idle = { triggerRunning: false, userAtLimit: false, rateExhausted: false, queued: 0 };
+  assert.deepEqual(decideAdmission({ mode: 'queue', ...idle, notReady: true }), { action: 'enqueue', replaceWaiting: false });
+  assert.deepEqual(decideAdmission({ mode: 'coalesce', ...idle, notReady: true }), { action: 'enqueue', replaceWaiting: true });
+  // Not an overlap: a skip trigger waits as well, folded into one call.
+  assert.deepEqual(decideAdmission({ mode: 'skip', ...idle, notReady: true }), { action: 'enqueue', replaceWaiting: true });
+  assert.deepEqual(
+    decideAdmission({ mode: 'queue', ...idle, queued: TRIGGER_QUEUE_MAX, notReady: true }),
+    { action: 'reject', error: 'queue_full' }
+  );
+});

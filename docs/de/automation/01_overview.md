@@ -16,6 +16,9 @@ Beispiele:
 ### Einmalige Jobs (run_at)
 Neben wiederkehrenden Zeitplänen können Jobs für einen **einmaligen Ausführungszeitpunkt** konfiguriert werden. Nach der Ausführung wird der Job automatisch deaktiviert. Einmalige Jobs eignen sich für termingenaue Erinnerungen oder zeitgesteuerte Einmalaktionen.
 
+### Nach einem Neustart des Hosts
+Wird ein Job fällig, während die MCP-Server mit Autostart noch starten, wartet er, bis sie laufen oder endgültig gescheitert sind, und läuft dann. Er wird verschoben, nicht übersprungen. Hängt ein Server, läuft der Job spätestens nach Installations- plus Verbindungs-Timeout (`MCP_INSTALL_TIMEOUT_MS` + `MCP_CLIENT_CONNECT_TIMEOUT_MS`) trotzdem. Fehlt dem Lauf dann ein MCP-Server des Agenten, steht im Trace die Warnung `mcp_server_unavailable`.
+
 ### Ausführungskontext
 Jeder Cron-Job wird im Namen eines spezifischen Benutzers ausgeführt. Der Job nutzt:
 1. **Einen Agenten**: Definiert die Identität und die verfügbaren MCP-Werkzeuge.

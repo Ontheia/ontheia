@@ -16,6 +16,9 @@ Examples:
 ### One-Time Jobs (run_at)
 In addition to recurring schedules, jobs can be configured for a **single execution time**. After execution, the job is automatically deactivated. One-time jobs are suitable for time-sensitive reminders or scheduled one-off actions.
 
+### After a Restart of the Host
+A job that falls due while the MCP servers with auto-start are still starting waits until they are running or have finally failed, then runs. It is postponed, not skipped. If a server hangs, the job runs anyway at the latest after the install plus connect timeout (`MCP_INSTALL_TIMEOUT_MS` + `MCP_CLIENT_CONNECT_TIMEOUT_MS`). If the run then lacks one of the agent's MCP servers, the trace shows the warning `mcp_server_unavailable`.
+
 ### Execution Context
 Each cron job is executed on behalf of a specific user. The job uses:
 1. **An Agent**: Defines the identity and the available MCP tools.

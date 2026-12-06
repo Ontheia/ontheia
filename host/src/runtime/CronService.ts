@@ -30,12 +30,14 @@ import { pushUserNotification } from '../routes/runs-state.js';
 import { buildAutomationSystemNote } from './automation-utils.js';
 import type { InboxService } from './InboxService.js';
 import { executeBackgroundRun, loadRunUser } from './background-run.js';
+import type { StartupGate } from './startup-gate.js';
 
 export class CronService {
   private scheduledJobs: Map<string, cron.ScheduledTask> = new Map();
   private activeJobRuns: Set<string> = new Set();
   private runAtInterval: ReturnType<typeof setInterval> | null = null;
   private log: FastifyBaseLogger;
+  private mcpGate?: StartupGate;
 
   constructor(
     private db: Pool,
@@ -46,7 +48,8 @@ export class CronService {
     this.log = logger.child({ component: 'CronService' });
   }
 
-  async start() {
+  async start(mcpGate?: StartupGate) {
+    this.mcpGate = mcpGate;
     this.log.info('Starting CronService...');
     await this.rescheduleAll();
     // Poll for run_at one-time jobs every 30 seconds
@@ -93,6 +96,15 @@ export class CronService {
    */
   private async _executeJob(jobData: any, timezone: string, runId?: string) {
     const { id, name, user_id, chat_title_template } = jobData;
+
+    // A job that falls due right after a restart is postponed until the MCP
+    // servers with auto-start are up, not skipped.
+    if (this.mcpGate && !this.mcpGate.isOpen) {
+      this.log.info({ jobId: id, name }, 'Waiting for the MCP auto-start before running the job');
+      if (!(await this.mcpGate.wait())) {
+        this.log.warn({ jobId: id, name }, 'MCP auto-start not finished in time — running the job anyway');
+      }
+    }
 
     if (!user_id || !isUuid(user_id)) {
       throw new Error(`Invalid user_id: "${user_id}"`);

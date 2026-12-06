@@ -99,6 +99,10 @@ Wartende Aufrufe:
 
 Die Trigger-Liste zeigt, wie viele Aufrufe eines Triggers warten.
 
+**Nach einem Neustart des Hosts** startet kein Trigger-Lauf, bevor die MCP-Server mit Autostart laufen oder endgültig gescheitert sind. Aufrufe, die in dieser Zeit eintreffen, landen in der Warteschlange und bekommen `queued`, in jedem Modus, auch bei „Überspringen“. Damit läuft kein Agent ohne die Werkzeuge eines Servers, der noch startet. Hängt ein Server, starten die Läufe spätestens nach Installations- plus Verbindungs-Timeout (`MCP_INSTALL_TIMEOUT_MS` + `MCP_CLIENT_CONNECT_TIMEOUT_MS`) trotzdem.
+
+Fehlt einem Lauf dennoch ein MCP-Server des Agenten, steht im Trace die Warnung `mcp_server_unavailable` mit dem Namen des Servers.
+
 ## Anweisung und Platzhalter
 
 Die Anweisung ist der Text, den der Agent als Benutzernachricht bekommt. Die empfangenen Daten kommen über Platzhalter hinein:

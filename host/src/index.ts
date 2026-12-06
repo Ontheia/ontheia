@@ -46,6 +46,7 @@ import { InboxService } from './runtime/InboxService.js';
 import { PushNotifier } from './runtime/push-notifier.js';
 import { closeOrphanedRuns } from './runtime/run-registry.js';
 import { TriggerService } from './runtime/TriggerService.js';
+import { StartupGate } from './runtime/startup-gate.js';
 import { SkillService } from './runtime/SkillService.js';
 
 const config = loadConfig();
@@ -271,10 +272,14 @@ try {
 const pushNotifier = new PushNotifier(dbPool, server.log);
 const inboxService = new InboxService(dbPool, server.log, pushNotifier);
 await inboxService.expireOrphanedApprovals();
+// Opens when the MCP auto-start below is done. Until then trigger calls are
+// queued and due cron jobs wait, so no unattended run starts without the tools
+// of a server that is still coming up.
+const mcpAutostartGate = new StartupGate();
 const triggerService = new TriggerService(dbPool, runService, inboxService, server.log);
-await triggerService.start();
+await triggerService.start(mcpAutostartGate);
 const cronService = new CronService(dbPool, runService, server.log, inboxService);
-await cronService.start();
+await cronService.start(mcpAutostartGate);
 
 // The metric labels carry agent and task IDs, so /metrics is not public data.
 // It is guarded by a shared token because Prometheus cannot hold a session:
@@ -314,7 +319,23 @@ server.get('/health', async () => ({ status: 'ok', rootless: rootlessCheckOk }))
 
 await registerRoutes(server, orchestrator, dbPool, memoryAdapter, cronService, runService, config, skillService, inboxService, triggerService, pushNotifier);
 
-async function bootstrapAutoStartServers(attempt = 1, maxAttempts = 5) {
+/** Runs the MCP auto-start, retrying on errors; resolves once it is finally done or given up. */
+async function runAutoStart(maxAttempts = 5) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const failed = await bootstrapAutoStartServers(attempt);
+    if (!failed) return;
+    if (attempt < maxAttempts) {
+      const delay = attempt * 2000;
+      server.log.warn({ err: failed, attempt, delay }, `Auto-start MCP failed — retrying in ${delay}ms.`);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    } else {
+      server.log.error({ err: failed, attempt }, 'Auto-start MCP configurations failed after all retries.');
+    }
+  }
+}
+
+/** One auto-start attempt. Returns the error when it should be retried, otherwise null. */
+async function bootstrapAutoStartServers(attempt: number): Promise<unknown> {
   try {
     if (attempt === 1) {
       // A restart ends every server process. A stored "running" (or an
@@ -330,7 +351,7 @@ async function bootstrapAutoStartServers(attempt = 1, maxAttempts = 5) {
     );
     if (!result.rows || result.rows.length === 0) {
       server.log.info('No MCP auto-start configurations found.');
-      return;
+      return null;
     }
     // Each configuration is checked on its own. Validated as one payload, a
     // single rejected server stopped the start of every other one.
@@ -357,7 +378,7 @@ async function bootstrapAutoStartServers(attempt = 1, maxAttempts = 5) {
     }
     if (Object.keys(payload.mcpServers).length === 0) {
       server.log.warn('No valid MCP auto-start configuration left to start.');
-      return;
+      return null;
     }
     const startResult = await orchestrator.start(payload);
     if (startResult.status === 'validation_failed') {
@@ -365,20 +386,15 @@ async function bootstrapAutoStartServers(attempt = 1, maxAttempts = 5) {
         { validation: startResult.validation },
         'Auto-start MCP configurations failed (validation).'
       );
-      return;
+      return null;
     }
     server.log.info(
       { launch: startResult.launch, warnings: startResult.warnings },
       'Auto-start MCP configurations executed.'
     );
+    return null;
   } catch (error) {
-    if (attempt < maxAttempts) {
-      const delay = attempt * 2000;
-      server.log.warn({ err: error, attempt, delay }, `Auto-start MCP failed — retrying in ${delay}ms.`);
-      setTimeout(() => bootstrapAutoStartServers(attempt + 1, maxAttempts).catch(() => {}), delay);
-    } else {
-      server.log.error({ err: error, attempt }, 'Auto-start MCP configurations failed after all retries.');
-    }
+    return error ?? new Error('Auto-start failed');
   }
 }
 
@@ -394,9 +410,14 @@ try {
   process.exit(1);
 }
 
-bootstrapAutoStartServers().catch((error) => {
-  server.log.error({ err: error }, 'Auto-start MCP configurations failed.');
-});
+runAutoStart()
+  .catch((error) => {
+    server.log.error({ err: error }, 'Auto-start MCP configurations failed.');
+  })
+  .finally(() => {
+    mcpAutostartGate.open();
+    server.log.info('MCP auto-start finished — trigger and cron runs may start');
+  });
 
 process.on('unhandledRejection', (reason) => {
   server.log.error({ err: reason }, 'Unhandled promise rejection');

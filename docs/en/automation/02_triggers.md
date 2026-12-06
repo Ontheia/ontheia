@@ -99,6 +99,10 @@ Waiting calls:
 
 The trigger list shows how many calls of a trigger are waiting.
 
+**After a restart of the host**, no trigger run starts before the MCP servers with auto-start are running or have finally failed. Calls arriving in that time go to the queue and get `queued`, in every mode, including "Skip". That way no agent runs without the tools of a server that is still starting. If a server hangs, runs start anyway at the latest after the install plus connect timeout (`MCP_INSTALL_TIMEOUT_MS` + `MCP_CLIENT_CONNECT_TIMEOUT_MS`).
+
+If a run still lacks one of the agent's MCP servers, the trace shows the warning `mcp_server_unavailable` with the server's name.
+
 ## Instruction and Placeholders
 
 The instruction is the text the agent receives as the user message. The received data enters it through placeholders:

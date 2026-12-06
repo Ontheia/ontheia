@@ -653,9 +653,20 @@ export class RunService {
       }
 
       if (activeMcpServers.length > 0) {
+        const unavailable: string[] = [];
         const tools = await loadServerTools(
-          this.orchestrator, activeMcpServers, false, logger, userId, agentSkills, toolWriteNamespaces
+          this.orchestrator, activeMcpServers, false, logger, userId, agentSkills, toolWriteNamespaces,
+          (server) => unavailable.push(server)
         );
+        // Without this the run went on silently without the tools of a server
+        // that was down — the trace showed nothing, only the host log did.
+        for (const server of unavailable) {
+          await emitRunEvent({
+            type: 'warning',
+            code: 'mcp_server_unavailable',
+            message: `MCP server "${server}" is not available — its tools are missing from this run.`
+          });
+        }
         // Internal servers are subject to the agent's tool selection like any
         // other server. Only the assignment-driven skills tools bypass it
         // (Admin → Skills); the skills write tools need an explicit

@@ -47,7 +47,7 @@ export interface McpConnectError extends Error {
   stderrTail?: string;
 }
 
-const CONNECT_TIMEOUT_MS = (() => {
+export const CONNECT_TIMEOUT_MS = (() => {
   const raw = process.env.MCP_CLIENT_CONNECT_TIMEOUT_MS;
   const parsed = raw ? Number(raw) : NaN;
   if (!Number.isFinite(parsed) || parsed <= 0) {
