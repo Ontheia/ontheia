@@ -8,7 +8,11 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ## Current: v0.12.x — Push Notifications & Reliable MCP Startup
 
-Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.3:
+Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.4:
+
+- **Self-registration off by default** — new and existing installations start with sign-up turned off; admins who want it turn it on under Administration → Users → System Access.
+
+Shipped with 0.12.3:
 
 - **Security fix: session check on four admin routes** — reading the MCP server configurations, the system settings and the provider list, and changing the system settings, now require a session as intended (an admin session except for the provider list).
 

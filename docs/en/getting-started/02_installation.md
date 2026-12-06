@@ -56,7 +56,7 @@ Without the installer you set up `.env` yourself and create the first admin acco
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
-git checkout v0.12.3    # latest release, see https://github.com/Ontheia/ontheia/releases
+git checkout v0.12.4    # latest release, see https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
 ```
 
@@ -64,7 +64,7 @@ Adjust in `.env`:
 
 | Variable | Value |
 |---|---|
-| `ONTHEIA_VERSION` | The checked-out version without the `v`, here `0.12.3` |
+| `ONTHEIA_VERSION` | The checked-out version without the `v`, here `0.12.4` |
 | `FLYWAY_PASSWORD` | A password of your own, e.g. from `openssl rand -hex 16` |
 | `ONTHEIA_APP_PASSWORD` | A password of your own, generated the same way |
 | `DATABASE_URL` | The app password again, in place of `CHANGE_ME` |
