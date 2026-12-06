@@ -39,7 +39,7 @@ Authorization: Bearer <Admin-Token>
     "filesystem": "missing_secrets"
   },
   "warnings": [
-    "Server filesystem: Secrets API_KEY konnten nicht aufgelöst werden."
+    "Server filesystem: Secrets API_KEY could not be resolved."
   ]
 }
 ```

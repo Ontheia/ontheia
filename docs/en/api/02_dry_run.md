@@ -1,4 +1,4 @@
-# Dry-Run Mode für MCP-Server
+# Dry-Run Mode for MCP Servers
 
 ## Request
 ```
@@ -20,8 +20,8 @@ Authorization: Bearer <admin token>
 ```
 
 ## Response
-- HTTP 200 bei erfolgreichem Dry-Run
-- Beispiel:
+- HTTP 200 for a successful dry run
+- Example:
 ```json
 {
   "status": "dry_run",
@@ -39,12 +39,12 @@ Authorization: Bearer <admin token>
     "filesystem": "missing_secrets"
   },
   "warnings": [
-    "Server filesystem: Secrets API_KEY konnten nicht aufgelöst werden."
+    "Server filesystem: Secrets API_KEY could not be resolved."
   ]
 }
 ```
 
-## Hinweise
-- Dry-Run startet keine Prozesse; alle Validierungen (Allowlist, Hardening, Rootless-Checks) laufen dennoch.
-- fehlende Secrets werden in `missingSecrets` + Warnungen zurückgegeben.
-- Clients können nach dem Dry-Run Secrets nachziehen und erneut ohne `dryRun` starten.
+## Notes
+- A dry run starts no processes; all validations (allowlist, hardening, rootless checks) still run.
+- Missing secrets are returned in `missingSecrets` and as warnings.
+- After a dry run, clients can add the missing secrets and start again without `dryRun`.

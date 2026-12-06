@@ -766,13 +766,20 @@ BRAVE_API_KEY=dein-key
   "mcpServers": {
     "playwright": {
       "command": "docker",
-      "args": ["run", "-i", "--rm", "--init", "mcr.microsoft.com/playwright/mcp"]
+      "args": [
+        "run", "-i", "--rm",
+        "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m",
+        "--tmpfs", "/home/node:rw,nosuid,nodev,size=256m,mode=1777",
+        "mcr.microsoft.com/playwright/mcp"
+      ]
     }
   }
 }
 ```
 
 **Allowlist** (`config/allowlist.images`): `mcr.microsoft.com/playwright/mcp`
+
+Das Dateisystem des Containers ist schreibgeschützt. Chromium braucht aber ein beschreibbares Home-Verzeichnis, deshalb bekommt `/home/node` ein eigenes `tmpfs`. Weil die Konfiguration damit `--tmpfs` enthält, setzt der Orchestrator `/tmp` nicht mehr selbst, die Zeile für `/tmp` steht deshalb mit drin. Mit den Standardgrenzen (512 MB, 1 CPU) lädt der Server einfache Seiten. Für schwere Seiten die Grenzen in `config/orchestrator.hardening.json` anheben.
 
 Das Image vorher einmal holen (`docker pull mcr.microsoft.com/playwright/mcp`), damit der erste Start nicht auf den Download wartet. Das Image unterstützt nur Chromium im Headless-Modus.
 
