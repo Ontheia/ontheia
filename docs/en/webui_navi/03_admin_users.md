@@ -8,7 +8,7 @@
 
 | Field | Type | Description |
 | --- | --- | --- |
-| Allow Self-Registration (Self-Signup) | Checkbox | Allows new users to register independently without admin intervention. |
+| Allow Self-Registration (Self-Signup) | Checkbox | Allows new users to register on their own. Off by default since 0.12.4. |
 | Require admin approval for new users | Checkbox | Newly registered users remain in "Pending" status until an admin activates them. |
 
 > Changes take effect immediately — no Apply button required.

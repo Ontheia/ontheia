@@ -26,7 +26,7 @@ Each user has a status that controls access to the system:
 
 ## 3. Registration Workflow & Approval
 
-The registration process can be controlled in the **General Settings** of the Admin Console:
+The registration process is controlled under **Administration → Users → System Access**:
 
 ### Self-Registration (Self-Signup)
 - **Enabled:** New users can register via the `/signup` page.

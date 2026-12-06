@@ -8,7 +8,7 @@
 
 | Feld | Typ | Beschreibung |
 | --- | --- | --- |
-| Selbstregistrierung erlauben (Self-Signup) | Checkbox | Ermöglicht neuen Benutzern die eigenständige Registrierung ohne Admin-Eingriff. |
+| Selbstregistrierung erlauben (Self-Signup) | Checkbox | Ermöglicht neuen Benutzern die eigenständige Registrierung. Seit 0.12.4 standardmäßig aus. |
 | Admin-Freigabe für neue Benutzer anfordern | Checkbox | Neu registrierte Benutzer verbleiben im Status „Ausstehend", bis ein Admin sie aktiviert. |
 
 > Änderungen wirken sofort — kein Übernehmen-Button erforderlich.

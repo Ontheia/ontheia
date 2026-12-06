@@ -26,7 +26,7 @@ Jeder Benutzer hat einen Status, der den Zugriff auf das System steuert:
 
 ## 3. Registrierungs-Workflow & Genehmigung
 
-In den **Allgemeinen Einstellungen** der Admin-Konsole kann der Registrierungsprozess gesteuert werden:
+Der Registrierungsprozess wird unter **Administration → Benutzer → Systemzugang** gesteuert:
 
 ### Selbstregistrierung (Self-Signup)
 - **Aktiviert:** Neue Nutzer können sich über die `/signup` Seite registrieren.
