@@ -20,7 +20,7 @@ Ontheia runs as a Docker stack.
 | **jq** | any | For JSON parsing (`apt install jq`) |
 | **Terminal** | interactive | The installer asks for language, license and admin account |
 
-At least one AI provider API key is required (e.g. Anthropic, OpenAI, or a local Ollama instance).
+To chat you need at least one model: an API key for a cloud provider, or a local Ollama instance.
 
 > **An interactive terminal is required.** The installer reads its input from `/dev/tty`, which is why it also works behind `curl … | bash`, where standard input is already taken. Without a real terminal — in a CI pipeline, or over `ssh` without `-t` — it stops immediately with a notice instead of leaving a half-configured installation behind. Over SSH, use `ssh -t`.
 
@@ -51,15 +51,38 @@ curl -fsSL https://get.ontheia.ai | bash -s -- --build
 
 ## Manual Setup
 
+Without the installer you set up `.env` yourself and create the first admin account with a command of its own.
+
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
 git checkout v0.12.1    # latest release, see https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
-# Edit .env — set FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL,
-# ONTHEIA_VERSION=0.12.1
-docker compose up -d
 ```
+
+Adjust in `.env`:
+
+| Variable | Value |
+|---|---|
+| `ONTHEIA_VERSION` | The checked-out version without the `v`, here `0.12.1` |
+| `FLYWAY_PASSWORD` | A password of your own, e.g. from `openssl rand -hex 16` |
+| `ONTHEIA_APP_PASSWORD` | A password of your own, generated the same way |
+| `DATABASE_URL` | The app password again, in place of `CHANGE_ME` |
+| `ROOTLESS_DOCKER_HOST`, `DOCKER_SOCKET_PATH` | Replace `1000` with your own UID (`id -u`) |
+| `NVM_DIR` | Path of your NVM directory, if you have one |
+| `ADMIN_EMAIL` | Email address of the first admin |
+| `ADMIN_PASSWORD` | Uncomment the line and set a password, for the next step only |
+
+If you use ports other than 8080 and 5173, also adjust `ONTHEIA_API_PORT`, `ONTHEIA_WEB_PORT`, `VITE_HOST_API_URL` and `ALLOWED_ORIGINS`.
+
+Start the stack and create the admin account with the starter agents:
+
+```bash
+docker compose up -d
+docker compose run --rm host node dist/scripts/bootstrap.js
+```
+
+Then remove the `ADMIN_PASSWORD` line from `.env` again. The password stays valid; it is just no longer needed. API keys for AI providers are entered in the interface after signing in.
 
 ## Open Ontheia
 
@@ -84,16 +107,17 @@ flowchart TB
     WEB --> HOST
     HOST --> DB
     MIG -.->|migrations at startup| DB
-    HOST -->|Docker socket, read-only| MCP
+    HOST -->|Docker socket| MCP
     HOST --> OLLAMA
-    HOST -.->|inference only| PROV["Cloud AI providers<br/>Claude · GPT · Gemini · Grok"]
+    HOST -.->|prompts with context| PROV["Cloud AI providers<br/>Claude · GPT · Gemini · Grok"]
+    MCP -.->|depending on the tool| EXT["External services<br/>web search · mail · APIs"]
 ```
 
 Three things that can look wrong at a first `docker compose ps`:
 
 - **The migrator exits.** It brings the database schema up to date at startup and is then finished — four services in the compose file, three running containers. That is the normal state, not a failure.
-- **MCP tools run in containers of their own**, started by the host when needed. The Docker socket is mounted **read-only** for this, and every image is checked against `config/allowlist.images`. Tools that run as a `stdio` process (`uvx`, `npx`) start inside the host container instead.
-- **Only one arrow leaves the box.** Chats, memory, skills, schedules and tool connections stay on your server; the only outbound call is the one to the language model — and only to the provider you entered yourself. With Ollama, even that one disappears.
+- **MCP tools run in containers of their own**, started by the host when needed. For this the Docker socket is mounted into the host. The `:ro` flag in the compose file only protects the socket file, not the Docker API: the host can start and stop containers, and so can anyone who takes over the host. Every image is checked against `config/allowlist.images`. Tools that run as a package (`uvx`, `npx`) start inside the host container instead and have no isolation of their own.
+- **What leaves the box depends on your setup.** Chats, memory, skills and schedules are stored on your server. Prompts with their context (chat history, memory hits, file excerpts) go to the provider you entered yourself; with Ollama, that disappears. On top of that comes whatever the configured tools reach themselves, such as a web search, and push notifications via ntfy if you set them up. The only calls coming in are those to webhook triggers you create.
 
 ## Uninstall
 

@@ -33,8 +33,12 @@ This document describes the security concept for the "Ontheia" system, consistin
 ---
 
 ## 4. MCP Server Sandboxing & Runtime Security
-- **Runtime environment:** Docker Rootless by default for all MCP servers.
-- **Hardening flags (enforced by the orchestrator):**
+How an MCP server runs depends on its start command:
+
+- **Docker servers (`command: docker`, `docker run`):** Each server runs in a container of its own under rootless Docker. Rootless Docker is required (`requireRootlessDocker`). The orchestrator adds the flags and limits below at start unless the server's configuration already sets them. They are built-in defaults; an admin overrides them in `config/orchestrator.hardening.json` (template: `config/orchestrator.hardening.example.json`).
+- **Package servers (`npx`, `uvx`, `bun`, `python`):** They run as a process inside the host container, without isolation of their own. They share the host's file system, environment variables and network, and with them its database access and the Docker socket. The only check is whether the package is on the allowlist. For a server from an untrusted source, the Docker variant is therefore the right choice.
+
+- **Hardening flags (for Docker servers, enforced at start):**
     - `--read-only`: The container file system is read-only.
     - `--tmpfs /tmp:rw,nosuid,nodev,size=64m`: Limited writable storage for temporary data.
     - `--cap-drop=ALL`: Drops all Linux capabilities.
@@ -64,8 +68,8 @@ This document describes the security concept for the "Ontheia" system, consistin
 ---
 
 ## 6. Network Security
-- **Network isolation:** MCP servers run in a dedicated Docker network (`ontheia-net`) without direct access to the host or other containers (unless explicitly configured).
-- **Egress control:** Global allowlist for outbound connections (`config/allowlist.urls`).
+- **Network:** Docker servers run in the stack's network (`ontheia-net`), the same network as the host and the database. It is not an `internal` network: containers can reach the host and the database over the network (the database requires a password) and can reach the internet. `--network=host` is forbidden, and the orchestrator rejects any network other than the configured one.
+- **URL allowlist (`config/allowlist.urls`):** Checks, when a remote MCP server (HTTP/SSE) is registered, whether its address is allowed. It does not filter outbound traffic from containers. There is currently no egress control.
 - **WebUI protection:**
     - Strict **Content Security Policy (CSP)** to prevent XSS — see [CSP template](/en/security/04_csp-template/).
     - `frame-ancestors 'none'` and `X-Content-Type-Options` against clickjacking and MIME sniffing.
@@ -93,7 +97,7 @@ This document describes the security concept for the "Ontheia" system, consistin
 ## 9. Observability & Auditing
 - **Audit logs:** Logging of all security-relevant actions (logins, MCP server starts, access to memory namespaces).
 - **Metrics:** Monitoring of error rates and resource consumption via Prometheus.
-- **Alerting:** Notification on suspicious activity (e.g. repeated failed logins, sandbox escape attempts).
+- **Alerting (planned):** Notification on suspicious activity, e.g. repeated failed logins. Not implemented yet.
 
 ---
 
@@ -104,10 +108,13 @@ This document describes the security concept for the "Ontheia" system, consistin
 | **AuthN** | Are passwords securely hashed? | [x] | bcrypt (cost 12) |
 | **AuthN** | Are session tokens opaque, server-side revocable and expiring? | [x] | `app.sessions`, 7 days, `revoked` flag |
 | **AuthZ** | Does RLS take effect correctly in the database? | [x] | Verified via rls_audit.sql |
-| **Sandbox** | Do MCP servers really run as rootless Docker? | [x] | Enforced by orchestrator |
+| **Sandbox** | Do Docker MCP servers run under rootless Docker with hardening flags? | [x] | The orchestrator sets the flags at start |
+| **Sandbox** | Are package MCP servers (`npx`, `uvx`) isolated? | [ ] | No — they run in the host container; package allowlist only |
 | **Sandbox** | Are resource limits (`cpu`, `mem`) enforced? | [x] | Configurable via config |
 | **Network** | Is the CSP in the WebUI active and strict? | [x] | Via Fastify Helmet |
-| **Network** | Does the egress allowlist work for MCP servers? | [x] | Enforced by orchestrator |
+| **Network** | Is the URL of remote MCP servers checked against the allowlist? | [x] | At registration (`allowlist.urls`) |
+| **Network** | Is outbound traffic from MCP containers restricted? | [ ] | No — no egress control |
+| **Network** | Are MCP containers separated from the database? | [ ] | No — same Docker network; protected only by the DB password |
 | **Secrets** | Are API keys never handed out to clients? | [x] | Redacted at the API boundary (since 0.5.0) |
 | **Secrets** | Are provider keys encrypted at rest in the DB? | [ ] | No — only `secret:` references keep the value out of the database |
 | **Input** | Are all API inputs validated against schemas? | [x] | Ajv integration active |

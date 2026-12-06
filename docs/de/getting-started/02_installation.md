@@ -20,7 +20,7 @@ Ontheia wird als Docker-Stack betrieben.
 | **jq** | beliebig | Für JSON-Verarbeitung (`apt install jq`) |
 | **Terminal** | interaktiv | Der Installer fragt Sprache, Lizenz und Admin-Zugang ab |
 
-Mindestens ein API-Key eines KI-Anbieters ist erforderlich (z. B. Anthropic, OpenAI oder eine lokale Ollama-Instanz).
+Zum Chatten braucht es mindestens ein Modell: einen API-Key eines Cloud-Anbieters oder eine lokale Ollama-Instanz.
 
 > **Interaktives Terminal nötig.** Der Installer liest seine Eingaben aus `/dev/tty` — deshalb funktioniert er auch hinter `curl … | bash`, wo die Standardeingabe bereits belegt ist. Ohne echtes Terminal (etwa in einer CI-Pipeline oder bei `ssh` ohne `-t`) bricht er sofort mit einem Hinweis ab, statt eine halb eingerichtete Installation zu hinterlassen. Über SSH also `ssh -t` verwenden.
 
@@ -51,15 +51,38 @@ curl -fsSL https://get.ontheia.ai | bash -s -- --build
 
 ## Manuelle Installation
 
+Ohne Installer richtet man `.env` selbst ein und legt den ersten Admin-Account mit einem eigenen Befehl an.
+
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
 git checkout v0.12.1    # neuestes Release, siehe https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
-# .env bearbeiten — FLYWAY_PASSWORD, ONTHEIA_APP_PASSWORD, ADMIN_EMAIL setzen,
-# ONTHEIA_VERSION=0.12.1
-docker compose up -d
 ```
+
+In `.env` anpassen:
+
+| Variable | Wert |
+|---|---|
+| `ONTHEIA_VERSION` | Die ausgecheckte Version ohne `v`, hier `0.12.1` |
+| `FLYWAY_PASSWORD` | Eigenes Passwort, z. B. aus `openssl rand -hex 16` |
+| `ONTHEIA_APP_PASSWORD` | Eigenes Passwort, ebenso erzeugt |
+| `DATABASE_URL` | Das App-Passwort noch einmal, an Stelle von `CHANGE_ME` |
+| `ROOTLESS_DOCKER_HOST`, `DOCKER_SOCKET_PATH` | `1000` durch die eigene UID ersetzen (`id -u`) |
+| `NVM_DIR` | Pfad des eigenen NVM-Verzeichnisses, falls vorhanden |
+| `ADMIN_EMAIL` | E-Mail-Adresse des ersten Admins |
+| `ADMIN_PASSWORD` | Zeile einkommentieren und ein Passwort setzen, nur für den nächsten Schritt |
+
+Wer andere Ports als 8080 und 5173 nutzt, passt außerdem `ONTHEIA_API_PORT`, `ONTHEIA_WEB_PORT`, `VITE_HOST_API_URL` und `ALLOWED_ORIGINS` an.
+
+Stack starten und den Admin-Account mit den Start-Agenten anlegen:
+
+```bash
+docker compose up -d
+docker compose run --rm host node dist/scripts/bootstrap.js
+```
+
+Danach die Zeile `ADMIN_PASSWORD` wieder aus `.env` entfernen. Das Passwort gilt weiter, es wird nur nicht mehr gebraucht. API-Keys für KI-Anbieter trägt man nach dem Anmelden in der Oberfläche ein.
 
 ## Ontheia aufrufen
 
@@ -84,16 +107,17 @@ flowchart TB
     WEB --> HOST
     HOST --> DB
     MIG -.->|Migrationen beim Start| DB
-    HOST -->|Docker-Socket, schreibgeschützt| MCP
+    HOST -->|Docker-Socket| MCP
     HOST --> OLLAMA
-    HOST -.->|nur Inferenz| PROV["KI-Provider in der Cloud<br/>Claude · GPT · Gemini · Grok"]
+    HOST -.->|Prompts mit Kontext| PROV["KI-Provider in der Cloud<br/>Claude · GPT · Gemini · Grok"]
+    MCP -.->|je nach Werkzeug| EXT["Externe Dienste<br/>Websuche · Mail · APIs"]
 ```
 
 Drei Punkte, die beim ersten Blick auf `docker compose ps` irritieren können:
 
 - **Der Migrator beendet sich.** Er bringt beim Start das Datenbankschema auf den aktuellen Stand und wird dann fertig — vier Dienste in der Compose-Datei, drei laufende Container. Das ist der Normalzustand, kein Fehler.
-- **MCP-Werkzeuge laufen in eigenen Containern**, die der Host bei Bedarf startet. Der Docker-Socket ist dafür **schreibgeschützt** eingehängt, und jedes Image wird gegen `config/allowlist.images` geprüft. Werkzeuge, die als `stdio`-Prozess laufen (`uvx`, `npx`), starten stattdessen im Host-Container selbst.
-- **Nur ein Pfeil verlässt den Kasten.** Chats, Gedächtnis, Skills, Zeitpläne und Werkzeug-Verbindungen bleiben auf dem eigenen Server; nach außen geht ausschließlich der Aufruf des Sprachmodells — und auch nur zu dem Provider, den man selbst einträgt. Mit Ollama entfällt auch dieser.
+- **MCP-Werkzeuge laufen in eigenen Containern**, die der Host bei Bedarf startet. Dafür ist der Docker-Socket in den Host eingehängt. Die Markierung `:ro` in der Compose-Datei schützt nur die Socket-Datei, nicht die Docker-API: Der Host kann Container starten und stoppen, und wer den Host übernimmt, kann das auch. Jedes Image wird gegen `config/allowlist.images` geprüft. Werkzeuge, die als Paket laufen (`uvx`, `npx`), starten stattdessen im Host-Container selbst und haben keine eigene Isolation.
+- **Was den Kasten verlässt, hängt von der Einrichtung ab.** Chats, Gedächtnis, Skills und Zeitpläne liegen auf dem eigenen Server. Nach außen gehen die Prompts samt Kontext (Chatverlauf, Speichertreffer, Dateiausschnitte) zu dem Provider, den man selbst einträgt, mit Ollama entfällt das. Dazu kommt, was die eingerichteten Werkzeuge selbst ansprechen, etwa eine Websuche, sowie Push-Nachrichten über ntfy, falls eingerichtet. Von außen kommen nur Aufrufe an Webhook-Trigger, die man selbst anlegt.
 
 ## Deinstallation
 

@@ -14,22 +14,27 @@ Before a process is started, the orchestrator verifies compliance with global se
   Entries match exactly, version specifiers included: `postgres-mcp` does not allow `postgres-mcp==0.3.0`. For any version a pattern such as `postgres-mcp==*` works. Ontheia does not check the contents of a `--with-requirements` file.
 - **On auto-start** each configuration is checked on its own. A rejected configuration does not start and shows "Start failed" in the admin console; the other servers start regardless.
 - **Bun Packages (`config/allowlist.packages.bun`):** Names of packages that may be executed via `bunx`.
-- **Outbound Connections (`config/allowlist.urls`):** Controls which external URLs MCP servers are permitted to call (egress control).
+- **Remote MCP servers (`config/allowlist.urls`):** Defines at which addresses (host and port) an MCP server may be connected over HTTP/SSE. The check happens at registration. What a running server sends to the network itself is not filtered by this list.
 
 ### When and How to Add Entries?
-- **When:** Whenever a new MCP server is added that uses a previously unknown image or package, or accesses a new external API.
+- **When:** Whenever a new MCP server is added that uses a previously unknown image or package, or is connected over HTTP/SSE at a new address.
 - **How:** Enter the exact name (or a supported pattern) in the respective file. One entry per line is allowed. Comments can be prefixed with `#`.
 - **Activation:** Changes to allowlists generally require a restart of the host service or the affected MCP server to take effect.
 
-## 2. Docker Rootless
-All local (STDIO) MCP servers run in isolated Docker containers. Since Ontheia uses **Docker Rootless**, even if a process escapes the container, it has no root privileges on the host system.
+## 2. Docker or package: where an MCP server runs
+- **Docker servers** (`"command": "docker"` with `docker run`) run in a container of their own. Since Ontheia uses **Docker Rootless**, even a process that escapes the container has no root privileges on the host system.
+- **Package servers** (`npx`, `uvx`, `bun`, `python`) run as a process inside the host container. They have no isolation of their own and see the host's file system, environment and network. Only the package allowlist applies to them. Servers from an untrusted source therefore belong in a Docker container.
 
 ## 3. Hardening Profiles
-The file `config/orchestrator.hardening.json` enforces strict limits on every process:
-- **Read-Only FS:** The MCP server's filesystem is write-protected (except `/tmp`).
+For Docker servers, the orchestrator sets these flags at start unless the server's configuration already contains them:
+- **Read-Only FS:** The container's file system is write-protected (except `/tmp`, 64 MB).
 - **Drop Capabilities:** All Linux capabilities are revoked.
 - **No New Privileges:** Prevents processes from gaining elevated privileges.
-- **Resource Limits:** CPU, RAM, and PID (process count) limits.
+- **Resource Limits:** 1 CPU, 512 MB RAM, 256 processes (PIDs).
+
+These are the built-in defaults. An admin enters different values in `config/orchestrator.hardening.json`. Each key under `defaults` replaces its default as a whole; keys that are missing keep it. A template with all keys is in `config/orchestrator.hardening.example.json`. `"readOnlyRootFilesystem": false` turns the read-only file system off, for example for a server that has to write to its own file system.
+
+Optionally, `network.name` sets a Docker network. The orchestrator then attaches containers to it and rejects configurations with a different network. Without an entry, containers land in Docker's default network. The name of the compose network depends on the project directory; for `~/ontheia` it is `ontheia_ontheia-net`.
 
 ## 4. Writable Volume Mounts (allowedWritableVolumes)
 

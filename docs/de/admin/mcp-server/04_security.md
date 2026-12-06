@@ -13,22 +13,27 @@ Bevor ein Prozess gestartet wird, prüft der Orchestrator die Einhaltung globale
   - jedes Paket aus `--with` bzw. `-w`, genau so geschrieben wie in der Konfiguration (`mcp<2` braucht den Eintrag `mcp<2`).
   Einträge vergleichen exakt, Versionsangaben eingeschlossen: `postgres-mcp` erlaubt nicht `postgres-mcp==0.3.0`. Für beliebige Versionen eignet sich ein Muster wie `postgres-mcp==*`. Den Inhalt einer Datei aus `--with-requirements` prüft Ontheia nicht.
 - **Beim Autostart** wird jede Konfiguration einzeln geprüft. Eine abgelehnte Konfiguration startet nicht und zeigt in der Admin-Konsole „Start fehlgeschlagen"; die übrigen Server starten trotzdem.
-- **Ausgehende Verbindungen (`config/allowlist.urls`):** Regelt, welche externen URLs die MCP-Server aufrufen dürfen (Egress-Kontrolle).
+- **Entfernte MCP-Server (`config/allowlist.urls`):** Legt fest, unter welchen Adressen (Host und Port) ein MCP-Server per HTTP/SSE angebunden werden darf. Geprüft wird beim Anlegen. Was ein laufender Server selbst ins Netz schickt, filtert diese Liste nicht.
 
 ### Wann und wie eintragen?
-- **Wann:** Sobald ein neuer MCP-Server hinzugefügt wird, der ein bisher unbekanntes Image oder Paket nutzt oder auf eine neue externe API zugreift.
+- **Wann:** Sobald ein neuer MCP-Server hinzugefügt wird, der ein bisher unbekanntes Image oder Paket nutzt oder unter einer neuen Adresse per HTTP/SSE angebunden wird.
 - **Wie:** Tragen Sie den exakten Namen (oder ein unterstütztes Pattern) in die jeweilige Datei ein. Pro Zeile ist ein Eintrag erlaubt. Kommentare können mit `#` eingeleitet werden.
 - **Wirksamkeit:** Änderungen an den Allowlists erfordern in der Regel einen Neustart des Host-Services oder des betroffenen MCP-Servers, um wirksam zu werden.
 
-## 2. Docker Rootless
-Sämtliche lokalen (STDIO) MCP-Server laufen in isolierten Docker-Containern. Da Ontheia **Docker Rootless** verwendet, hat ein Prozess selbst bei einem Ausbruch aus dem Container keine Root-Rechte auf dem Host-System.
+## 2. Docker oder Paket: wo ein MCP-Server läuft
+- **Docker-Server** (`"command": "docker"` mit `docker run`) laufen in einem eigenen Container. Da Ontheia **Docker Rootless** verwendet, hat ein Prozess selbst bei einem Ausbruch aus dem Container keine Root-Rechte auf dem Host-System.
+- **Paket-Server** (`npx`, `uvx`, `bun`, `python`) laufen als Prozess im Host-Container. Sie haben keine eigene Isolation und sehen Dateisystem, Umgebung und Netz des Hosts. Für sie gilt nur die Paket-Allowlist. Server aus nicht vertrauenswürdiger Quelle gehören deshalb in einen Docker-Container.
 
 ## 3. Hardening-Profile
-Über die Datei `config/orchestrator.hardening.json` werden strikte Limits für jeden Prozess erzwungen:
-- **Read-Only FS:** Das Dateisystem des MCP-Servers ist schreibgeschützt (außer `/tmp`).
+Für Docker-Server setzt der Orchestrator beim Start diese Flags, sofern die Konfiguration des Servers sie nicht schon enthält:
+- **Read-Only FS:** Das Dateisystem des Containers ist schreibgeschützt (außer `/tmp`, 64 MB).
 - **Drop Capabilities:** Entzug aller Linux-Capabilities.
 - **No New Privileges:** Verhindert das Erlangen höherer Rechte.
-- **Ressourcen-Limits:** Begrenzung von CPU, RAM und Anzahl der Prozesse (PIDs).
+- **Ressourcen-Limits:** 1 CPU, 512 MB RAM, 256 Prozesse (PIDs).
+
+Das sind die eingebauten Standardwerte. Abweichende Werte trägt der Admin in `config/orchestrator.hardening.json` ein. Jeder Schlüssel unter `defaults` ersetzt den Standardwert als Ganzes, fehlende Schlüssel behalten ihn. Eine Vorlage mit allen Schlüsseln liegt in `config/orchestrator.hardening.example.json`. Mit `"readOnlyRootFilesystem": false` lässt sich das schreibgeschützte Dateisystem abschalten, etwa für einen Server, der in sein eigenes Dateisystem schreiben muss.
+
+Optional kann `network.name` ein Docker-Netz festlegen. Der Orchestrator hängt Container dann in dieses Netz und lehnt Konfigurationen mit einem anderen Netz ab. Ohne Eintrag landen Container im Docker-Standardnetz. Der Name des Compose-Netzes hängt vom Projektverzeichnis ab, bei `~/ontheia` lautet er `ontheia_ontheia-net`.
 
 ## 4. Schreibbare Volume-Mounts (allowedWritableVolumes)
 

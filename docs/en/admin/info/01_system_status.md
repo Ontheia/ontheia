@@ -13,7 +13,7 @@ Ontheia enforces several security layers, the status of which is confirmed here:
 - **RBAC (Role Based Access Control):** Ensures that the Admin Console and sensitive APIs are only accessible to users with the `admin` role.
 - **Secret Injection:** Confirms that API keys and passwords are isolated via the secure SecretRef pattern and Rootless Docker.
 - **Audit Logging:** Refers to the `app.run_logs` table, where every Run and every tool call is unalterably logged.
-- **System Hardening:** Confirms the application of security profiles (readonly file systems, removal of capabilities) for all MCP processes via `orchestrator.hardening.json`.
+- **System Hardening:** Refers to the security profiles (read-only file system, dropped capabilities, resource limits) that the orchestrator applies to Docker MCP servers. Package servers (`npx`, `uvx`) run inside the host container and have no isolation of their own.
 
 ## 3. Software Version
 Shows the currently installed version of the WebUI and the host service. This is particularly important for support and when planning updates.

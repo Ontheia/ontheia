@@ -43,7 +43,7 @@ Diese Variablen regeln den Zugriff auf die API und die Browser-Sicherheit.
 | `DOCKER_NETWORK` | Name des Docker-Netzwerks für MCP-Container. Standard: `ontheia-net`. |
 | `DOCKER_BIN` | Pfad zum Docker-Binary. Standard: `docker`. |
 | `ALLOWLIST_IMAGES_PATH` | Überschreibt den Pfad zur erlaubten Docker-Images-Datei. |
-| `ALLOWLIST_URLS_PATH` | Überschreibt den Pfad zur erlaubten Egress-URLs-Datei. |
+| `ALLOWLIST_URLS_PATH` | Überschreibt den Pfad zur URL-Allowlist für entfernte MCP-Server. |
 | `ALLOWLIST_PACKAGES_NPM_PATH` | Überschreibt den Pfad zur npm-Paket-Allowlist. |
 | `ALLOWLIST_PACKAGES_PYPI_PATH` | Überschreibt den Pfad zur PyPI-Paket-Allowlist. |
 | `ALLOWLIST_PACKAGES_BUN_PATH` | Überschreibt den Pfad zur Bun-Paket-Allowlist. |
