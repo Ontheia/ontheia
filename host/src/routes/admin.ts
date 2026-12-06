@@ -259,7 +259,8 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
 
   // --- System Settings ---
   server.get('/admin/settings', async (request, reply) => {
-    await requireSession(db, request, reply, { requireAdmin: true });
+    const auth = await requireSession(db, request, reply, { requireAdmin: true });
+    if (!auth) return;
     const result = await db.query('SELECT key, value, description, updated_at FROM app.system_settings');
     return result.rows;
   });
@@ -274,7 +275,8 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
   });
 
   server.patch('/admin/settings', async (request, reply) => {
-    await requireSession(db, request, reply, { requireAdmin: true });
+    const auth = await requireSession(db, request, reply, { requireAdmin: true });
+    if (!auth) return;
     const body = request.body as Record<string, any>;
     for (const [key, value] of Object.entries(body)) {
       await setSystemSetting(db, key, value);
@@ -290,7 +292,8 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
 
   // --- Providers ---
   server.get('/providers', async (request, reply) => {
-    await requireSession(db, request, reply);
+    const auth = await requireSession(db, request, reply);
+    if (!auth) return;
     // Redacted: this endpoint is readable by every signed-in user, and the
     // records carry the literal provider credentials.
     const list = await listProviders(db);
@@ -378,7 +381,8 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
 
   // --- MCP Servers ---
   server.get('/servers/configs', async (request, reply) => {
-    await requireSession(db, request, reply, { requireAdmin: true });
+    const auth = await requireSession(db, request, reply, { requireAdmin: true });
+    if (!auth) return;
     const configs = await listServerConfigs(db);
     // The state line is built from what the host sees now (connected, tools)
     // and the latest event — never from the stored excerpt alone, which kept
