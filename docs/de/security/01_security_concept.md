@@ -59,7 +59,7 @@ Wie ein MCP-Server läuft, hängt von seinem Startbefehl ab:
 | :--- | :--- |
 | **Pfad-Begrenzung (skill_dir)** | Jeder Skill-Dateizugriff prüft `resolved.startsWith(skill_dir)`. Pfad-Traversal-Angriffe (`../../etc/passwd`) werden blockiert. |
 | **Scope-Berechtigungen** | User-Scope-Skills: nur Owner kann schreiben. Global-Scope-Skills: nur Admin kann schreiben. Lesen ist für alle autorisierten Nutzer erlaubt. |
-| **Script-Ausführung (cli-tools)** | Scripts werden ausschließlich über den `cli-tools`-MCP-Server ausgeführt, der selbst in Docker Rootless läuft. Die ALLOWED_COMMANDS-Allowlist begrenzt, welche Befehle ausgeführt werden dürfen. |
+| **Script-Ausführung (cli-tools)** | Scripts werden ausschließlich über den `cli-tools`-MCP-Server ausgeführt. Er läuft als Paket-Server im Host-Container, nicht in Docker (siehe Abschnitt 11). Die ALLOWED_COMMANDS-Allowlist begrenzt die Befehle; weil sie `node`, `python3` und `uv` enthält, ist damit beliebiger Code möglich. |
 | **Code-Adaption durch LLM** | Das LLM adaptiert Code-Vorlagen aus der SKILL.md und übergibt sie als Argumente an `uv run` oder `python3 -c`. Kein Schreiben von dauerhaften Script-Dateien durch das LLM außerhalb expliziter `write_skill_resource`-Aufrufe. |
 | **Keine Selbst-Installation** | Der cli-server kann keine Pakete dauerhaft installieren. `uv run --with <paket>` erstellt isolierte Umgebungen; nach dem Prozessende wird nichts behalten. |
 | **RLS auf app.skills** | Die Tabelle `app.skills` unterliegt Row Level Security. Nutzer sehen nur globale und eigene Skills. |
@@ -121,12 +121,29 @@ Wie ein MCP-Server läuft, hängt von seinem Startbefehl ab:
 | **Audit** | Werden MCP-Server-Starts im Audit-Log erfasst? | [x] | Logging im Host aktiv |
 | **Skills** | Ist Pfad-Traversal bei Skill-Dateizugriffen geblockt? | [x] | `safeSkillPath()` in SkillService |
 | **Skills** | Werden Skill-Scope-Berechtigungen serverseitig geprüft? | [x] | Via RLS + Handler-Check |
-| **Skills** | Läuft Skill-Script-Ausführung durch cli-tools (Docker Rootless)? | [x] | cli-tools in eigenem Container |
+| **Skills** | Läuft Skill-Script-Ausführung isoliert vom Host? | [ ] | Nein — cli-tools läuft im Host-Container |
 
 
 ---
 
-## 11. Implementierungs-Roadmap (Kritische Schwachstellen)
+## 11. Bekannte Grenzen
+
+Diese Grenzen sind Eigenschaften des heutigen Entwurfs, keine Sicherheitslücken. Wer Ontheia betreibt, sollte sie kennen.
+
+- **Ein Admin-Konto bedeutet Kontrolle über den Host.** Ein Admin legt MCP-Server an, und ein MCP-Server ist ausgeführter Code. Admin-Rechte nur an Personen vergeben, denen man den Server selbst anvertrauen würde.
+- **Paket-MCP-Server und Skill-Skripte laufen im Host-Container.** Server mit `npx`, `uvx`, `bun` oder `python` laufen ohne eigene Isolation. Das gilt auch für `cli-tools`, über den Skill-Skripte laufen; seine Befehls-Allowlist enthält `node`, `python3` und `uv`. Code in diesen Prozessen sieht die Umgebungsvariablen des Hosts, also auch Provider-Keys aus `secret:`-Referenzen, und dessen Datenbankzugang.
+- **Row Level Security schützt nicht vor Code im Host-Container.** Der Host teilt der Datenbank pro Anfrage mit, für welchen Benutzer er handelt. Code mit dem Datenbankzugang des Hosts kann sich als beliebiger Benutzer ausgeben. RLS fängt Fehler in Abfragen ab, keinen kompromittierten Host.
+- **Der Host steuert den Docker-Daemon.** Der Host-Container hat den Socket des rootless Docker-Daemons eingebunden, um MCP-Container zu starten. Wer den Host übernimmt, kann Container starten, mit den Rechten des unprivilegierten Benutzers, unter dem Docker läuft.
+- **Keine Netztrennung für MCP-Container.** Docker-MCP-Server laufen im selben Netz wie Host und Datenbank und dürfen ins Internet. Eine Egress-Kontrolle gibt es nicht (siehe Abschnitt 6).
+- **Zugangsdaten liegen unverschlüsselt in der Datenbank,** wenn sie direkt eingetragen werden: Provider-Keys aus der Admin-UI und Umgebungswerte in MCP-Konfigurationen. Nur `secret:NAME`-Referenzen halten den Wert aus der Datenbank heraus.
+- **Das Sitzungstoken liegt im `localStorage`.** Ein erfolgreiches XSS legt es offen; die strikte CSP ist hier die Schutzmaßnahme (siehe Abschnitt 2). Eine Multi-Faktor-Anmeldung gibt es noch nicht.
+- **Prompt Injection wird nicht verhindert.** Ein Modell kann Anweisungen folgen, die in einer Webseite, einem Dokument oder Webhook-Daten stecken. Die Sicherung sind Tool-Freigaben: Werkzeuge, die Daten verändern oder versenden, sollten eine Freigabe verlangen. Werkzeuge ohne Freigabe kann ein manipuliertes Modell aufrufen.
+- **Kein TLS im Stack.** Host und Web-UI sprechen HTTP. Für Zugriffe über ein nicht vertrauenswürdiges Netz gehört ein Reverse Proxy mit TLS davor, siehe [Reverse Proxy](/de/configuration/04_reverse_proxy/).
+- **Keine Alarmierung.** Verdächtige Aktivitäten wie gehäufte Fehlanmeldungen werden protokolliert, aber nicht gemeldet (siehe Abschnitt 9).
+
+---
+
+## 12. Implementierungs-Roadmap (Kritische Schwachstellen)
 
 ### 1. API-Absicherung (`/runs` & Autorisierung)
 - [x] **Strikte Authentifizierung für `/runs`:** `requireSession` im `POST /runs`-Handler erzwingen.

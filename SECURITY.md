@@ -26,4 +26,4 @@ These are known properties of the design, not vulnerabilities:
 
 - **Admins can run code.** Admins can register MCP servers with any command the allowlists permit. That is intended: an admin account is equivalent to control over the host.
 - **Prompt injection against a model.** A model that follows instructions hidden in a web page, a document or webhook data is a known limitation of agents with tools. Tool approvals are the safeguard. A way to **bypass an approval**, or to make a tool call that should have waited for one, *is* a vulnerability — please report it.
-- **Limitations already documented** in the [security concept](https://docs.ontheia.ai/en/security/01_security_concept).
+- **Limitations already documented** under [Known limitations](https://docs.ontheia.ai/en/security/01_security_concept/#11-known-limitations) in the security concept.

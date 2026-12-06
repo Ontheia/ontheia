@@ -59,7 +59,7 @@ How an MCP server runs depends on its start command:
 | :--- | :--- |
 | **Path boundary (skill_dir)** | Every skill file access checks `resolved.startsWith(skill_dir)`. Path traversal attacks (`../../etc/passwd`) are blocked. |
 | **Scope permissions** | User-scope skills: only owner can write. Global-scope skills: admin only. All authenticated users can read. |
-| **Script execution (cli-tools)** | Scripts run exclusively via the `cli-tools` MCP server, which runs in Docker Rootless. The ALLOWED_COMMANDS allowlist limits which commands can be executed. |
+| **Script execution (cli-tools)** | Scripts run exclusively via the `cli-tools` MCP server. It runs as a package server inside the host container, not in Docker (see section 11). The ALLOWED_COMMANDS allowlist limits the commands; since it includes `node`, `python3` and `uv`, any code can run. |
 | **Code adaptation by LLM** | The LLM adapts code templates from SKILL.md and passes them as arguments to `uv run` or `python3 -c`. No persistent script files are written by the LLM outside of explicit `write_skill_resource` calls. |
 | **No self-installation** | The cli-server cannot install packages permanently. `uv run --with <package>` creates isolated environments that are discarded after the process ends. |
 | **RLS on app.skills** | The `app.skills` table is subject to Row Level Security. Users see only global and their own skills. |
@@ -121,12 +121,29 @@ How an MCP server runs depends on its start command:
 | **Audit** | Are MCP server starts recorded in the audit log? | [x] | Logging active in the host |
 | **Skills** | Is path traversal blocked for skill file access? | [x] | `safeSkillPath()` in SkillService |
 | **Skills** | Are skill scope permissions enforced server-side? | [x] | Via RLS + handler check |
-| **Skills** | Does skill script execution run through cli-tools (Docker Rootless)? | [x] | cli-tools in own container |
+| **Skills** | Does skill script execution run isolated from the host? | [ ] | No — cli-tools runs inside the host container |
 
 
 ---
 
-## 11. Implementation Roadmap (critical weaknesses)
+## 11. Known limitations
+
+These limitations are properties of the current design, not vulnerabilities. Anyone who runs Ontheia should know them.
+
+- **An admin account means control over the host.** An admin registers MCP servers, and an MCP server is code that runs. Give admin rights only to people you would trust with the server itself.
+- **Package MCP servers and skill scripts run inside the host container.** Servers started with `npx`, `uvx`, `bun` or `python` have no isolation of their own. The same applies to `cli-tools`, which runs skill scripts; its command allowlist includes `node`, `python3` and `uv`. Code in these processes sees the host's environment variables, including provider keys from `secret:` references, and its database access.
+- **Row Level Security does not protect against code in the host container.** The host tells the database for each request which user it acts for. Code with the host's database access can act as any user. RLS catches mistakes in queries, not a compromised host.
+- **The host controls the Docker daemon.** The host container has the socket of the rootless Docker daemon mounted to start MCP containers. Whoever takes over the host can start containers, with the rights of the unprivileged user that runs Docker.
+- **No network separation for MCP containers.** Docker MCP servers run in the same network as the host and the database and may reach the internet. There is no egress control (see section 6).
+- **Credentials are stored unencrypted in the database** when entered directly: provider keys from the admin UI and environment values in MCP configurations. Only `secret:NAME` references keep the value out of the database.
+- **The session token is kept in `localStorage`.** A successful XSS exposes it; the strict CSP is the safeguard here (see section 2). There is no multi-factor sign-in yet.
+- **Prompt injection is not prevented.** A model can follow instructions hidden in a web page, a document or webhook data. Tool approvals are the safeguard: tools that change or send data should require an approval. A manipulated model can call tools that do not.
+- **No TLS in the stack.** Host and web UI speak HTTP. For access over an untrusted network, put a reverse proxy with TLS in front, see [Reverse proxy](/en/configuration/04_reverse_proxy/).
+- **No alerting.** Suspicious activity such as repeated failed sign-ins is logged, but not reported (see section 9).
+
+---
+
+## 12. Implementation Roadmap (critical weaknesses)
 
 ### 1. API hardening (`/runs` & authorization)
 - [x] **Strict authentication for `/runs`:** Enforce `requireSession` in the `POST /runs` handler.
