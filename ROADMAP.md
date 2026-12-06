@@ -8,7 +8,12 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ## Current: v0.12.x — Push Notifications & Reliable MCP Startup
 
-Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.1:
+Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.2:
+
+- **Hardening for Docker MCP servers on every installation** — read-only root file system, `/tmp` tmpfs, `cap-drop ALL`, `no-new-privileges` and resource limits are now built-in defaults; `config/orchestrator.hardening.json` only overrides them. A server's own options add to the hardening instead of replacing it.
+- **Runs wait for the MCP auto-start** — after a restart, trigger calls are queued and due cron jobs wait until the auto-start servers are up. A run that still lacks one of its servers shows `mcp_server_unavailable` in its trace.
+
+Shipped with 0.12.1:
 
 - **Readable approvals** — tool arguments in the inbox, the composer and the sidebar are listed one by one, with the real line breaks of an email body instead of escaped JSON.
 - **Tasks inherit the agent memory policy** — a new task no longer gets a policy of its own that silently replaced the agent's read namespaces. Migration V94 resets tasks that still carry that preset.
