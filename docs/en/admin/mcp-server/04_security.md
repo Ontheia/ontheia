@@ -26,7 +26,7 @@ Before a process is started, the orchestrator verifies compliance with global se
 - **Package servers** (`npx`, `uvx`, `bun`, `python`) run as a process inside the host container. They have no isolation of their own and see the host's file system, environment and network. Only the package allowlist applies to them. Servers from an untrusted source therefore belong in a Docker container.
 
 ## 3. Hardening Profiles
-For Docker servers, the orchestrator sets these flags at start unless the server's configuration already contains them:
+For Docker servers, the orchestrator sets these flags at start. A server's own args add to them: its own `--tmpfs` for another directory leaves `/tmp` alone, its own `--cap-drop` comes on top of `ALL`. Only a value for the same purpose replaces the default, such as its own `--memory` or its own `--tmpfs /tmp`.
 - **Read-Only FS:** The container's file system is write-protected (except `/tmp`, 64 MB).
 - **Drop Capabilities:** All Linux capabilities are revoked.
 - **No New Privileges:** Prevents processes from gaining elevated privileges.

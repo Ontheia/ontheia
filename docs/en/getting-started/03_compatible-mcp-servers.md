@@ -768,7 +768,6 @@ BRAVE_API_KEY=your-key
       "command": "docker",
       "args": [
         "run", "-i", "--rm",
-        "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m",
         "--tmpfs", "/home/node:rw,nosuid,nodev,size=256m,mode=1777",
         "mcr.microsoft.com/playwright/mcp"
       ]
@@ -779,7 +778,7 @@ BRAVE_API_KEY=your-key
 
 **Allowlist** (`config/allowlist.images`): `mcr.microsoft.com/playwright/mcp`
 
-The container's file system is read-only, but Chromium needs a writable home directory, so `/home/node` gets a `tmpfs` of its own. Since the configuration then contains `--tmpfs`, the orchestrator no longer adds `/tmp` itself, which is why the `/tmp` line is included. With the default limits (512 MB, 1 CPU) the server loads simple pages; for heavy pages, raise the limits in `config/orchestrator.hardening.json`.
+The container's file system is read-only, but Chromium needs a writable home directory, so `/home/node` gets a `tmpfs` of its own. The orchestrator adds `/tmp` itself, as for every Docker server. With the default limits (512 MB, 1 CPU) the server loads simple pages; for heavy pages, raise the limits in `config/orchestrator.hardening.json`.
 
 Pull the image once beforehand (`docker pull mcr.microsoft.com/playwright/mcp`) so the first start does not wait for the download. The image supports headless Chromium only.
 

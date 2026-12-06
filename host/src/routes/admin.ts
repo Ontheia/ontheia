@@ -531,6 +531,16 @@ export function registerAdminRoutes(server: FastifyInstance, context: RouteConte
       delete body.id;
     }
 
+    // A body without servers (e.g. `{ "name": … }`) used to end in a bare
+    // "Configuration is invalid." without saying what was expected.
+    if (!body?.mcpServers || typeof body.mcpServers !== 'object' || Object.keys(body.mcpServers).length === 0) {
+      reply.code(400);
+      return {
+        error: 'admin_server_start_missing_servers',
+        message: 'Name the servers to start: "configName" or "configNames" for stored configurations, or "mcpServers" with full configurations.'
+      };
+    }
+
     const result = await orchestrator.start(body, { dryRun: Boolean(dryRun) });
     
     if (result.status === 'validation_failed') {

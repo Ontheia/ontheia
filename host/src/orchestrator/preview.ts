@@ -31,6 +31,17 @@ export type PreviewResult = {
   missingSecrets?: string[];
 };
 
+/** Values of a docker option in both spellings: `--opt value` and `--opt=value`. */
+function optionValues(args: string[], option: string): string[] {
+  const values: string[] = [];
+  for (let i = 0; i < args.length; i += 1) {
+    const token = args[i];
+    if (token === option && i + 1 < args.length) values.push(args[i + 1]);
+    else if (token.startsWith(`${option}=`)) values.push(token.slice(option.length + 1));
+  }
+  return values;
+}
+
 export function buildPreview(
   name: string,
   spec: Record<string, any>,
@@ -64,9 +75,12 @@ export function buildPreview(
     finalArgs.splice(2, 0, '--read-only');
   }
 
+  // Per path: a server's own --tmpfs for another directory (e.g. a writable
+  // home) must not drop the size limit and nosuid/nodev on /tmp.
   if (hardening?.defaults?.tmpfs) {
+    const mounted = new Set(optionValues(finalArgs, '--tmpfs').map((value) => value.split(':')[0]));
     for (const [mount, options] of Object.entries(hardening.defaults.tmpfs)) {
-      if (!finalArgs.includes('--tmpfs')) {
+      if (!mounted.has(mount)) {
         finalArgs.splice(2, 0, '--tmpfs', `${mount}:${options}`);
       }
     }
@@ -84,17 +98,23 @@ export function buildPreview(
     finalArgs.splice(2, 0, '--pids-limit', String(hardening.defaults.resources.pids));
   }
 
+  // Security options and dropped capabilities are added one by one: a
+  // server's own `--cap-drop NET_RAW` used to replace `--cap-drop ALL`.
   if (hardening?.defaults?.securityOptions) {
+    const present = new Set(optionValues(finalArgs, '--security-opt'));
     for (const option of hardening.defaults.securityOptions) {
-      if (!finalArgs.includes('--security-opt')) {
+      if (!present.has(option)) {
         finalArgs.splice(2, 0, '--security-opt', option);
       }
     }
   }
 
-  if (hardening?.defaults?.capabilities?.drop && !finalArgs.includes('--cap-drop')) {
+  if (hardening?.defaults?.capabilities?.drop) {
+    const dropped = new Set(optionValues(finalArgs, '--cap-drop').map((cap) => cap.toUpperCase()));
     for (const cap of hardening.defaults.capabilities.drop) {
-      finalArgs.splice(2, 0, '--cap-drop', cap);
+      if (!dropped.has(cap.toUpperCase())) {
+        finalArgs.splice(2, 0, '--cap-drop', cap);
+      }
     }
   }
 

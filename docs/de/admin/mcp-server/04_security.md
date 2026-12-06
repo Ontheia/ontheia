@@ -25,7 +25,7 @@ Bevor ein Prozess gestartet wird, prüft der Orchestrator die Einhaltung globale
 - **Paket-Server** (`npx`, `uvx`, `bun`, `python`) laufen als Prozess im Host-Container. Sie haben keine eigene Isolation und sehen Dateisystem, Umgebung und Netz des Hosts. Für sie gilt nur die Paket-Allowlist. Server aus nicht vertrauenswürdiger Quelle gehören deshalb in einen Docker-Container.
 
 ## 3. Hardening-Profile
-Für Docker-Server setzt der Orchestrator beim Start diese Flags, sofern die Konfiguration des Servers sie nicht schon enthält:
+Für Docker-Server setzt der Orchestrator beim Start diese Flags. Eigene Angaben in den Args ergänzen sie: Ein eigenes `--tmpfs` für ein anderes Verzeichnis lässt `/tmp` unberührt, ein eigenes `--cap-drop` kommt zu `ALL` hinzu. Nur Werte für denselben Zweck ersetzen die Vorgabe, etwa ein eigenes `--memory` oder ein eigenes `--tmpfs /tmp`.
 - **Read-Only FS:** Das Dateisystem des Containers ist schreibgeschützt (außer `/tmp`, 64 MB).
 - **Drop Capabilities:** Entzug aller Linux-Capabilities.
 - **No New Privileges:** Verhindert das Erlangen höherer Rechte.

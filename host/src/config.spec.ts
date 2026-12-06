@@ -93,3 +93,22 @@ test('a hardening file overrides the defaults key by key', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('own docker options add to the hardening instead of replacing it', () => {
+  const args = [
+    'run', '--rm', '-i',
+    '--tmpfs', '/home/node:rw,mode=1777',
+    '--cap-drop', 'NET_RAW',
+    'example/mcp'
+  ];
+  const preview = buildPreview('demo', { command: 'docker', args }, DEFAULT_HARDENING);
+  const out = preview.args ?? [];
+  const values = (flag: string) => out.flatMap((token, i) => (token === flag ? [out[i + 1]] : []));
+  assert.deepEqual(values('--tmpfs').sort(), ['/home/node:rw,mode=1777', '/tmp:rw,nosuid,nodev,size=64m']);
+  assert.deepEqual(values('--cap-drop').sort(), ['ALL', 'NET_RAW']);
+
+  // A server that mounts /tmp itself keeps its own mount, without a second one.
+  const own = buildPreview('demo', { command: 'docker', args: ['run', '-i', '--tmpfs=/tmp:rw', 'example/mcp'] }, DEFAULT_HARDENING);
+  assert.equal((own.args ?? []).filter((token) => token === '--tmpfs').length, 0);
+  assert.ok((own.args ?? []).includes('--tmpfs=/tmp:rw'));
+});
