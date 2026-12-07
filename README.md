@@ -30,7 +30,7 @@ Most AI setups stay fragmented: separate chats, tools, scripts, and automations 
 - ⏰ **Cron automation** — One-time or recurring jobs — set up via form or directly in chat.
 - 🪝 **Webhook triggers** — Mail, documents, sensors: any system can start an agent via webhook.
 - 📥 **Inbox** — Results, errors and pending approvals of unattended runs — decide from anywhere.
-- ⚙️ **Workflow engine** — Build multi-step agent pipelines in the graphical Chain Designer.
+- ⚙️ **Workflow engine** — Multi-step agent pipelines with branches, loops, parallel steps and retries.
 - 🧠 **Long-term memory** — Built-in RAG with pgvector. Agents remember and access your knowledge base.
 - 🤝 **Agent-to-agent** — Agents delegate subtasks to specialized agents and collect the results.
 - 🛡️ **GDPR by design** — With a local model via Ollama, no data ever leaves your server.
@@ -61,7 +61,7 @@ This isn't a chat UI with plugins, prompt-based automation, or a bare agent runt
 - **Delegation & coordination** — hand work off across specialists with the `delegate-to-agent` tool, either autonomously or as declarative Chain steps.
 - **Tools & external systems** — Ontheia is **MCP-native**, so agents can connect to tools and services over an open standard instead of proprietary integrations. New MCP servers are checked against allowlists: Docker images, and npm or PyPI packages.
 - **Persistent memory you can govern** — built-in RAG with **pgvector**, isolated by user and namespace. Entries are filed by the kind of memory they are: **episodic**, **semantic**, **procedural**, **working**, **document**. That is what makes memory governable rather than merely searchable.
-- **Workflows** — build multi-step pipelines in the graphical **Chain Designer**: LLM and tool steps, branches, loops, parallel runs and retries.
+- **Workflows** — build multi-step pipelines in the **Chain Designer**: LLM and tool steps, branches, loops, parallel runs and retries.
 - **Diagrams in chat** — the agent writes Mermaid, the chat renders it live: flowcharts, sequence, class, ER, Gantt, state, mind maps, and more (12+ types). No render server, no export detour — a built-in skill keeps the syntax and layout clean.
 - **Files as artifacts, not walls of text** — when an agent reads or writes a file, a card appears; one click opens it in a side panel with edit/preview, conflict-safe saving, and a built-in PDF and image viewer. Every code block in an answer carries a pencil: revise it in the panel and save it as a file. The agent stops repeating file contents in its answers and quotes only what it discusses — which also saves a substantial number of tokens.
 - **Chats you find again** — a full-text search across all your chats jumps straight to the message; new chats get a short title from the first answer. A "/" menu in the composer puts prompt templates, prompt improvement and chat actions one keystroke away.

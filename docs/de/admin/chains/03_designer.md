@@ -1,6 +1,6 @@
 # Der Chain-Designer
 
-Der Designer ist das grafische Werkzeug zum Erstellen der Ablauflogik (Spec).
+Im Designer wird die Ablauflogik (Spec) einer Chain erstellt: als Liste von Schritten, mit Formularfeldern für Typ, Name, Agent und Task und den Parametern jedes Schritts als JSON.
 
 ## 1. Schritt-Typen
 

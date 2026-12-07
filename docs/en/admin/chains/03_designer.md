@@ -1,6 +1,6 @@
 # The Chain Designer
 
-The Designer is the graphical tool for creating the process logic (Spec).
+The Designer is where a chain's process logic (Spec) is built: as a list of steps, with form fields for type, name, agent and task, and each step's parameters as JSON.
 
 ## 1. Step Types
 
