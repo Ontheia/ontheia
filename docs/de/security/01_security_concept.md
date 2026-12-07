@@ -88,7 +88,7 @@ Wie ein MCP-Server läuft, hängt von seinem Startbefehl ab:
 ---
 
 ## 8. Input-Validierung & API-Sicherheit
-- **Schema-Validierung:** Alle API-Requests werden gegen JSON-Schemas geprüft (`contracts/schemas/`).
+- **Eingabeprüfung:** MCP-Server-Konfigurationen und Chain-Specs werden gegen JSON-Schemas geprüft (`contracts/schemas/`, Ajv), die Argumente eines Tool-Aufrufs gegen das Eingabeschema des Werkzeugs. Die übrigen Endpunkte prüfen ihre Eingaben im jeweiligen Handler.
 - **Sanitizing:** Bereinigung von KI-generierten Inhalten (Markdown, HTML) vor der Anzeige in der WebUI.
 - **Rate Limiting:** Schutz der API-Endpunkte vor Brute-Force und DoS-Angriffen.
 
@@ -117,7 +117,7 @@ Wie ein MCP-Server läuft, hängt von seinem Startbefehl ab:
 | **Netzwerk** | Sind MCP-Container von der Datenbank getrennt? | [ ] | Nein — gleiches Docker-Netz; Schutz nur durch DB-Passwort |
 | **Secrets** | Werden API-Keys niemals an Clients ausgeliefert? | [x] | Redaktion an der API-Grenze (seit 0.5.0) |
 | **Secrets** | Liegen Provider-Keys verschlüsselt in der DB? | [ ] | Nein — nur `secret:`-Referenzen halten den Wert aus der DB heraus |
-| **Input** | Werden alle API-Inputs gegen Schemas validiert? | [x] | Ajv Integration aktiv |
+| **Input** | Werden alle API-Inputs gegen Schemas validiert? | [ ] | Nein — nur MCP-Konfigurationen, Chain-Specs und Tool-Argumente; sonst Prüfung im Handler |
 | **Audit** | Werden MCP-Server-Starts im Audit-Log erfasst? | [x] | Logging im Host aktiv |
 | **Skills** | Ist Pfad-Traversal bei Skill-Dateizugriffen geblockt? | [x] | `safeSkillPath()` in SkillService |
 | **Skills** | Werden Skill-Scope-Berechtigungen serverseitig geprüft? | [x] | Via RLS + Handler-Check |

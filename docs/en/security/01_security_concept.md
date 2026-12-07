@@ -88,7 +88,7 @@ How an MCP server runs depends on its start command:
 ---
 
 ## 8. Input Validation & API Security
-- **Schema validation:** All API requests are checked against JSON schemas (`contracts/schemas/`).
+- **Input validation:** MCP server configurations and chain specs are checked against JSON schemas (`contracts/schemas/`, Ajv), and the arguments of a tool call against the tool's input schema. The other endpoints check their input in the handler.
 - **Sanitizing:** Cleaning of AI-generated content (Markdown, HTML) before display in the WebUI.
 - **Rate limiting:** Protection of API endpoints against brute force and DoS attacks.
 
@@ -117,7 +117,7 @@ How an MCP server runs depends on its start command:
 | **Network** | Are MCP containers separated from the database? | [ ] | No — same Docker network; protected only by the DB password |
 | **Secrets** | Are API keys never handed out to clients? | [x] | Redacted at the API boundary (since 0.5.0) |
 | **Secrets** | Are provider keys encrypted at rest in the DB? | [ ] | No — only `secret:` references keep the value out of the database |
-| **Input** | Are all API inputs validated against schemas? | [x] | Ajv integration active |
+| **Input** | Are all API inputs validated against schemas? | [ ] | No — only MCP configurations, chain specs and tool arguments; otherwise checked in the handler |
 | **Audit** | Are MCP server starts recorded in the audit log? | [x] | Logging active in the host |
 | **Skills** | Is path traversal blocked for skill file access? | [x] | `safeSkillPath()` in SkillService |
 | **Skills** | Are skill scope permissions enforced server-side? | [x] | Via RLS + handler check |
