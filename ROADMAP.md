@@ -8,7 +8,12 @@ Have an idea or want to discuss a feature? Open an [issue](https://github.com/On
 
 ## Current: v0.12.x — Push Notifications & Reliable MCP Startup
 
-Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.4:
+Unattended runs reach your phone, and MCP servers no longer time out while their packages download. Shipped with 0.12.5:
+
+- **Session tokens stored as hashes** — the database keeps only the SHA-256 hash of a session token; reading `app.sessions` no longer lets anyone take over a session. Existing logins stay valid.
+- **Logout ends the session on the server** — a logged-out token is rejected right away instead of staying valid for up to seven days.
+
+Shipped with 0.12.4:
 
 - **Self-registration off by default** — new and existing installations start with sign-up turned off; admins who want it turn it on under Administration → Users → System Access.
 

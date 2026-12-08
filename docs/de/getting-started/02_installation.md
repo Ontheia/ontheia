@@ -56,7 +56,7 @@ Ohne Installer richtet man `.env` selbst ein und legt den ersten Admin-Account m
 ```bash
 git clone https://github.com/Ontheia/ontheia.git
 cd ontheia
-git checkout v0.12.4    # neuestes Release, siehe https://github.com/Ontheia/ontheia/releases
+git checkout v0.12.5    # neuestes Release, siehe https://github.com/Ontheia/ontheia/releases
 cp .env.example .env
 ```
 
@@ -64,7 +64,7 @@ In `.env` anpassen:
 
 | Variable | Wert |
 |---|---|
-| `ONTHEIA_VERSION` | Die ausgecheckte Version ohne `v`, hier `0.12.4` |
+| `ONTHEIA_VERSION` | Die ausgecheckte Version ohne `v`, hier `0.12.5` |
 | `FLYWAY_PASSWORD` | Eigenes Passwort, z. B. aus `openssl rand -hex 16` |
 | `ONTHEIA_APP_PASSWORD` | Eigenes Passwort, ebenso erzeugt |
 | `DATABASE_URL` | Das App-Passwort noch einmal, an Stelle von `CHANGE_ME` |
