@@ -34,7 +34,7 @@ import {
   LoadedSession 
 } from './types.js';
 import { SEARCH_PAGE_MAX_LIMIT, SEARCH_PAGE_WINDOW } from '../memory/adapter.js';
-import { buildReadableNamespaces, slugifySegment, isGlobalNamespace } from '../memory/namespaces.js';
+import { slugifySegment, isGlobalNamespace } from '../memory/namespaces.js';
 import type { MemoryClass, MemoryHit, MemoryWriteInput } from '../memory/types.js';
 import { stripReservedMetadata } from '../memory/metadata.js';
 import { handleMemorySearch, handleMemoryWrite, handleMemoryDelete, handleMemoryUpdate } from '../mcp/plugins/memory.js';
@@ -111,8 +111,6 @@ export const getUserNamespacePrefix = (session?: LoadedSession | null): string |
   return `vector.user.${slugUser}`;
 };
 
-export const defaultUserNamespaces = (session?: LoadedSession | null): string[] =>
-  session ? buildReadableNamespaces({ userId: session.userId, sessionId: session.id }) : [];
 
 /**
  * Checks whether a namespace is owned by the given user slug.
@@ -264,7 +262,7 @@ export function registerMemoryRoutes(server: FastifyInstance, context: RouteCont
     const query = request.query as any;
     const requestedNamespaces = (Array.isArray(query?.namespace) ? query.namespace : [query?.namespace]).concat(Array.isArray(query?.namespaces) ? query.namespaces : [query?.namespaces]).filter(Boolean);
     // Without a filter this used to search two namespaces — the `.memory` pair
-    // from defaultUserNamespaces() — so an entry in `.preferences` or any other
+    // from the default user namespaces — so an entry in `.preferences` or any other
     // suffix simply did not turn up, and the empty result said nothing about
     // where it had looked. A management view should search everything the
     // session may read; filterNamespacesForSession still vets each pattern, and

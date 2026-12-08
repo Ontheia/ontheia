@@ -22,7 +22,7 @@
  */
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { Pool } from 'pg';
-import { randomUUID } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import type { LoadedSession } from './types.js';
 import { withRls } from './utils.js';
 
@@ -40,32 +40,44 @@ export const extractBearerToken = (request: FastifyRequest): string | null => {
   return token.trim();
 };
 
+/**
+ * The database only ever holds this hash. The token itself is 256 bits of
+ * randomness, so an unsalted SHA-256 is enough: there is nothing to guess,
+ * and whoever reads the sessions table can no longer log in as anyone.
+ */
+export const hashSessionToken = (token: string): string =>
+  createHash('sha256').update(token, 'utf8').digest('hex');
+
 export const createSession = async (
   db: Pool,
   userId: string,
   metadata: Record<string, unknown> = {}
 ) => {
+  // The id is a plain identifier (shown in the session list); the token is a
+  // separate secret that leaves the host once and is never stored.
   const sessionId = randomUUID();
+  const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
   await db.query(
-    `INSERT INTO app.sessions (id, user_id, expires_at, metadata) VALUES ($1, $2, $3, $4::jsonb)`,
-    [sessionId, userId, expiresAt.toISOString(), JSON.stringify(metadata ?? {})]
+    `INSERT INTO app.sessions (id, user_id, expires_at, metadata, token_hash) VALUES ($1, $2, $3, $4::jsonb, $5)`,
+    [sessionId, userId, expiresAt.toISOString(), JSON.stringify(metadata ?? {}), hashSessionToken(token)]
   );
-  return { token: sessionId, expiresAt };
+  return { token, expiresAt };
 };
 
-export const loadSession = async (db: Pool, sessionId: string): Promise<LoadedSession | null> => {
+export const loadSession = async (db: Pool, token: string): Promise<LoadedSession | null> => {
   const result = await db.query(
     `SELECT s.id, s.user_id, s.expires_at, s.revoked, u.email, u.name, u.role, u.status, u.allow_admin_memory
        FROM app.sessions s
        JOIN app.users u ON u.id = s.user_id
-      WHERE s.id = $1`,
-    [sessionId]
+      WHERE s.token_hash = $1`,
+    [hashSessionToken(token)]
   );
   if (result.rowCount === 0) {
     return null;
   }
   const row = result.rows[0];
+  const sessionId = String(row.id);
   const expiresAt = new Date(row.expires_at);
   // The sessions table is RLS-protected and the modify policy demands the
   // owning user's RLS context, so DELETEs and UPDATEs from here run through
@@ -114,6 +126,27 @@ export const loadSession = async (db: Pool, sessionId: string): Promise<LoadedSe
     allowAdminMemory: Boolean(row.allow_admin_memory),
     expiresAt: effectiveExpiresAt
   };
+};
+
+/**
+ * Ends the session behind a token. The modify policy on app.sessions needs the
+ * owner's RLS context, so the DELETE runs through withRls; a bare pool query
+ * matches zero rows and the token would stay valid.
+ */
+export const revokeSession = async (db: Pool, token: string): Promise<boolean> => {
+  const result = await db.query(
+    `SELECT s.id, s.user_id, u.role
+       FROM app.sessions s
+       JOIN app.users u ON u.id = s.user_id
+      WHERE s.token_hash = $1`,
+    [hashSessionToken(token)]
+  );
+  if (result.rowCount === 0) return false;
+  const row = result.rows[0];
+  return withRls(db, String(row.user_id), String(row.role ?? 'user'), async (client) => {
+    const deleted = await client.query(`DELETE FROM app.sessions WHERE id = $1`, [String(row.id)]);
+    return (deleted.rowCount ?? 0) > 0;
+  });
 };
 
 export const requireSession = async (

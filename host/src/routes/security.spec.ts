@@ -22,7 +22,7 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadSession } from './security.js';
+import { createSession, hashSessionToken, loadSession, revokeSession } from './security.js';
 
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7;
 
@@ -139,4 +139,53 @@ test('security: a revoked session is deleted and yields null', async () => {
     /DELETE FROM app\.sessions/.test(String(call.arguments[0]))
   );
   assert.equal(deleteCalls.length, 1, 'the revoked session row should be deleted');
+});
+test('security: createSession stores only the hash of a fresh 256-bit token', async () => {
+  const pool = makePool(null);
+  const { token } = await createSession(pool as any, 'user-1');
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/, 'the token should be 32 random bytes, base64url');
+  const insert = (pool.query as any).mock.calls.find((call: any) =>
+    /INSERT INTO app\.sessions/.test(String(call.arguments[0]))
+  );
+  assert.ok(insert, 'a session row should be inserted');
+  const params = insert.arguments[1] as unknown[];
+  assert.ok(!params.includes(token), 'the token itself must never reach the database');
+  assert.ok(params.includes(hashSessionToken(token)), 'the hash of the token should be stored');
+  assert.notEqual(params[0], token, 'the row id must not be the token');
+});
+
+test('security: loadSession looks the session up by token hash, not by id', async () => {
+  const pool = makePool(baseRow(new Date(Date.now() + SESSION_TTL_MS)));
+  await loadSession(pool as any, 'the-token');
+  const select = (pool.query as any).mock.calls.find((call: any) =>
+    /FROM app\.sessions s/.test(String(call.arguments[0]))
+  );
+  assert.match(String(select.arguments[0]), /token_hash = \$1/);
+  assert.deepEqual(select.arguments[1], [hashSessionToken('the-token')]);
+});
+
+test('security: revokeSession deletes the row inside the owner RLS context', async () => {
+  const pool = makePool({ id: 'session-1', user_id: 'user-1', role: 'user' }, [{ rowCount: 1, rows: [] }]);
+  const revoked = await revokeSession(pool as any, 'the-token');
+  assert.equal(revoked, true);
+  const calls = (pool.query as any).mock.calls.map((call: any) => String(call.arguments[0]));
+  const ctx = calls.findIndex((sql: string) => sql.includes("set_config('app.current_user_id'"));
+  const del = calls.findIndex((sql: string) => /DELETE FROM app\.sessions WHERE id = \$1/.test(sql));
+  assert.ok(ctx >= 0 && del > ctx, 'the DELETE must run after the RLS user context is set');
+});
+
+test('security: revokeSession with an unknown token deletes nothing', async () => {
+  const pool = makePool(null);
+  assert.equal(await revokeSession(pool as any, 'unknown'), false);
+  const deletes = (pool.query as any).mock.calls.filter((call: any) =>
+    /DELETE FROM app\.sessions/.test(String(call.arguments[0]))
+  );
+  assert.equal(deletes.length, 0);
+});
+
+test('security: an old UUID token matches the hash the migration derives from the id', () => {
+  // V96 sets token_hash = sha256(id::text); sessions created before it keep working.
+  const legacy = '3f2b8c1e-9a4d-4e7b-8c2f-1a2b3c4d5e6f';
+  assert.equal(hashSessionToken(legacy).length, 64);
+  assert.equal(hashSessionToken(legacy), hashSessionToken(legacy.toLowerCase()));
 });

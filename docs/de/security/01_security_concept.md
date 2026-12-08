@@ -14,7 +14,7 @@ Dieses Dokument beschreibt das Sicherheitskonzept für das System "Ontheia", bes
 ## 2. Authentifizierung (AuthN) & Sitzungsmanagement
 - **Passwort-Speicherung:** bcrypt (`bcryptjs`) mit Kostenfaktor 12; das Salt ist Teil des Hashes.
 - **Sitzungen:**
-    - Opake Session-Tokens (UUID) in `app.sessions` — kein JWT, keine Cookies.
+    - Opake Session-Tokens (256 Bit Zufall) — kein JWT, keine Cookies. In `app.sessions` steht nur der SHA-256-Hash des Tokens, nie der Token selbst (seit 0.12.5); wer die Tabelle liest, kann damit keine Sitzung übernehmen.
     - Die WebUI sendet das Token als `Authorization: Bearer <token>` und hält es im `localStorage`.
     - Session-Lebensdauer: 7 Tage, gleitend verlängert bei Nutzung (endet erst nach 7 Tagen Inaktivität); Sitzungen sind serverseitig widerrufbar (`revoked`-Flag).
 - **CSRF:** Strukturell nicht anwendbar — der Browser sendet kein Credential automatisch mit, eine fremde Origin kann also nicht auf einer bestehenden Sitzung mitreiten.
@@ -106,7 +106,8 @@ Wie ein MCP-Server läuft, hängt von seinem Startbefehl ab:
 | Bereich | Prüfpunkt | Status | Bemerkung |
 | :--- | :--- | :--- | :--- |
 | **AuthN** | Sind Passwörter sicher gehasht? | [x] | bcrypt (Cost 12) |
-| **AuthN** | Sind Session-Tokens opak, serverseitig widerrufbar und befristet? | [x] | `app.sessions`, 7 Tage, `revoked`-Flag |
+| **AuthN** | Sind Session-Tokens opak, serverseitig widerrufbar und befristet? | [x] | `app.sessions`, 7 Tage, `revoked`-Flag; Abmelden löscht die Sitzung serverseitig |
+| **AuthN** | Liegen Session-Tokens nur als Hash in der DB? | [x] | SHA-256 in `token_hash` (V96) |
 | **AuthZ** | Greift RLS in der Datenbank korrekt? | [x] | Verifiziert via rls_audit.sql |
 | **Sandbox** | Laufen Docker-MCP-Server unter Rootless-Docker mit Härtungs-Flags? | [x] | Flags setzt der Orchestrator beim Start |
 | **Sandbox** | Sind Paket-MCP-Server (`npx`, `uvx`) isoliert? | [ ] | Nein — sie laufen im Host-Container; nur Paket-Allowlist |

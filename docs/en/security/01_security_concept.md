@@ -14,7 +14,7 @@ This document describes the security concept for the "Ontheia" system, consistin
 ## 2. Authentication (AuthN) & Session Management
 - **Password storage:** bcrypt (`bcryptjs`) with a cost factor of 12; the salt is part of the hash.
 - **Sessions:**
-    - Opaque session tokens (UUID) stored in `app.sessions` — no JWT, no cookies.
+    - Opaque session tokens (256 random bits) — no JWT, no cookies. `app.sessions` holds only the SHA-256 hash of a token, never the token itself (since 0.12.5); reading the table does not let anyone take over a session.
     - The token is sent by the WebUI as `Authorization: Bearer <token>` and held in `localStorage`.
     - Session lifetime: 7 days, sliding renewal on use (a session only ends after 7 days of inactivity); sessions can be revoked server-side (`revoked` flag).
 - **CSRF:** Structurally not applicable — no credential is sent automatically by the browser, so a foreign origin cannot ride along on an existing session.
@@ -106,7 +106,8 @@ How an MCP server runs depends on its start command:
 | Area | Check | Status | Note |
 | :--- | :--- | :--- | :--- |
 | **AuthN** | Are passwords securely hashed? | [x] | bcrypt (cost 12) |
-| **AuthN** | Are session tokens opaque, server-side revocable and expiring? | [x] | `app.sessions`, 7 days, `revoked` flag |
+| **AuthN** | Are session tokens opaque, server-side revocable and expiring? | [x] | `app.sessions`, 7 days, `revoked` flag; logout deletes the session server-side |
+| **AuthN** | Are session tokens stored only as hashes? | [x] | SHA-256 in `token_hash` (V96) |
 | **AuthZ** | Does RLS take effect correctly in the database? | [x] | Verified via rls_audit.sql |
 | **Sandbox** | Do Docker MCP servers run under rootless Docker with hardening flags? | [x] | The orchestrator sets the flags at start |
 | **Sandbox** | Are package MCP servers (`npx`, `uvx`) isolated? | [ ] | No — they run in the host container; package allowlist only |

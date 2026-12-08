@@ -26,6 +26,7 @@ import bcrypt from 'bcryptjs';
 import { 
   requireSession, 
   createSession, 
+  revokeSession,
   sanitizeEmail, 
   mapUserRow 
 } from './security.js';
@@ -295,7 +296,7 @@ export function registerAuthRoutes(server: FastifyInstance, context: RouteContex
   server.post('/auth/logout', async (request, reply) => {
     const token = extractBearerToken(request);
     if (token) {
-      await db.query(`DELETE FROM app.sessions WHERE id = $1`, [token]);
+      await revokeSession(db, token);
     }
     reply.code(204);
     return null;
