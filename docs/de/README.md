@@ -10,6 +10,7 @@ Willkommen in der zentralen Dokumentationsstelle von Ontheia. Dieses Handbuch gl
 - **[Installation](./getting-started/02_installation.md):** Ontheia auf dem eigenen Server einrichten.
 - **[Kompatible MCP-Server](./getting-started/03_compatible-mcp-servers.md):** Getestete Werkzeug-Server und ihre Eigenheiten.
 - **[Kompatible Provider](./getting-started/04_compatible-providers.md):** Welche LLM- und Embedding-Anbieter funktionieren.
+- **[Ontheia im Vergleich](./getting-started/05_comparison.md):** Wo Ontheia anders ansetzt als Open WebUI, LibreChat, Dify, n8n und AnythingLLM, und wann diese besser passen.
 
 ---
 

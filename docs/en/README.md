@@ -10,6 +10,7 @@ Welcome to the central Ontheia documentation. This manual is divided into the Ad
 - **[Installation](./getting-started/02_installation.md):** Set up Ontheia on your own server.
 - **[Compatible MCP Servers](./getting-started/03_compatible-mcp-servers.md):** Tested tool servers and their quirks.
 - **[Compatible Providers](./getting-started/04_compatible-providers.md):** Which LLM and embedding providers work.
+- **[How Ontheia compares](./getting-started/05_comparison.md):** How Ontheia differs from Open WebUI, LibreChat, Dify, n8n and AnythingLLM, and when they are the better fit.
 
 ---
 
