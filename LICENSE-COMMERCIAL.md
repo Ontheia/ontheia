@@ -20,7 +20,10 @@ A Commercial License is required if you:
 - Integrate Ontheia into a **proprietary product or service** without releasing
   your source code under the AGPLv3
 - Offer Ontheia as part of a **managed service or SaaS offering** to third parties
-- Distribute Ontheia as part of an **OEM or white-label product**
+  without making the Corresponding Source of your version (including your
+  modifications) available to those users under the AGPLv3
+- Distribute Ontheia as part of an **OEM or white-label product** without
+  providing the Corresponding Source under the AGPLv3
 - Require contractual **warranty, indemnification, or SLA** terms beyond what
   the AGPLv3 provides
 
